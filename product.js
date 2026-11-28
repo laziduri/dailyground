@@ -22,8 +22,8 @@
     (p.gallery || [p.img]).forEach(g => media.push({ img: g }));
     const cutout = src => /assets\/(tart-|shop\/)/.test(src);   // transparent cut-outs sit smaller, with a shadow
     const show = m => m.video
-      ? `<video src="${esc(m.video)}" poster="${esc(m.img)}" muted loop playsinline autoplay aria-label="${esc(p.name)} turning"></video>`
-      : `<img src="${esc(m.img)}" alt="${esc(p.name)}"${cutout(m.img) ? ' class="is-cutout"' : ''}>`;
+      ? `<video src="${esc(m.video)}" poster="${esc(m.img)}" muted loop playsinline autoplay data-spin aria-label="${esc(p.name)} turning"></video>`
+      : `<img src="${esc(m.img)}" alt="${esc(p.name)}"${cutout(m.img) ? ' class="is-cutout is-spin"' : ''}>`;
 
     // go-withs: Christmas items recommend the rest of the Christmas range (a different kind first), bakes recommend their category
     const pool = d.products.filter(x => x.id !== p.id && (xmas ? x.id.startsWith('xmas-') : x.cat === p.cat && !x.id.startsWith('xmas-')));

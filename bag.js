@@ -96,7 +96,7 @@ window.FSG = (() => {
     const href = `product.html?id=${encodeURIComponent(p.id)}`;
     return `
       <li class="shop-card">
-        <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"></a>
+        <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"${/assets\/tart-/.test(p.img) ? ' class="is-spin"' : ''}></a>
         ${brand && p.brand ? `<span class="shop-brand">${esc(p.brand)}</span>` : ''}
         <div class="shop-row"><h2><a href="${href}">${esc(p.name)}</a></h2><span class="shop-price">${money(p.price)}</span></div>
         <p>${esc(p.desc)}</p>
@@ -109,6 +109,21 @@ window.FSG = (() => {
     b.classList.add('is-added');
     setTimeout(() => b.classList.remove('is-added'), 1400);
   });
+
+  /* scrolling turns things: round tarts (img.is-spin) rotate with the page, and 360° videos (video[data-spin]) turn faster */
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let lastY = scrollY, queued = false;
+    const turn = () => {
+      queued = false;
+      const y = scrollY, dy = y - lastY; lastY = y;
+      document.documentElement.style.setProperty('--spin', (y * .22).toFixed(1));
+      document.querySelectorAll('video[data-spin]').forEach(v => {
+        if (!v.duration || v.seeking || !v.seekable.length || v.seekable.end(0) < v.duration - .1) return;   // cannot seek (no range support): leave it playing
+        v.currentTime = (((v.currentTime + dy * .004) % v.duration) + v.duration) % v.duration;
+      });
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(turn); } }, { passive: true });
+  }
 
   return { catalogue, add, open, money, esc, card };
 })();

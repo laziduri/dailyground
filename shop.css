@@ -118,3 +118,7 @@
   .shop-sample { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .shop-card { opacity: 1; transform: none; } .loader { display: none; } }
+
+/* round bakes turn as the page scrolls (bag.js sets --spin); `rotate` is separate from the hover transform */
+.is-spin { rotate: calc(var(--spin, 0) * 1deg); will-change: rotate; }
+@media (prefers-reduced-motion: reduce) { .is-spin { rotate: none; } }
