@@ -1,0 +1,208 @@
+/* ───────── Christmas specials + product pages ───────── */
+.xmas-page { background: #000; }
+.xmas-page .shop-nav .nav-item.featured > a { padding: 7px 16px; }
+.xp { font-size: 15px; letter-spacing: .08em; color: var(--gold-soft); }
+.xp i, .shop-price i, .xf-price i, .pd-price i { font-style: normal; color: var(--cream-dim); font-size: .86em; letter-spacing: .04em; }
+
+/* ───────── Preloader: logo, snow, garland; then eaten from the bottom up ───────── */
+.xl { position: fixed; inset: 0; z-index: 200; background: #000; display: grid; place-items: center; overflow: hidden; }
+.xl-snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.xl-mid { position: relative; z-index: 1; display: grid; justify-items: center; width: min(560px, 82vw); transform: translateY(-2vh); }
+.xl-logo { width: min(250px, 46vw); height: auto; opacity: 0; transition: opacity 1.1s ease; }
+.xl-garland { width: 100%; height: auto; margin-top: clamp(-70px, -7vw, -30px); opacity: 0; transition: opacity 1.4s ease .7s; mix-blend-mode: lighten; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); }
+.xl-title { margin-top: clamp(-78px, -8vw, -34px); font-family: var(--serif); font-size: clamp(34px, 5vw, 56px); line-height: 1; color: var(--cream); opacity: 0; transform: translateY(10px); transition: opacity 1s ease 1.3s, transform 1.2s var(--ease) 1.3s; }
+.xl-title em { color: var(--gold-soft); }
+.xl.is-in .xl-logo, .xl.is-in .xl-garland { opacity: 1; }
+.xl.is-in .xl-title { opacity: 1; transform: none; }
+
+/* ───────── Hero: three photographs that keep switching ───────── */
+.xh { position: relative; display: grid; min-height: max(100svh, 620px); overflow: hidden; background: #000; }
+.xh-snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.xh-scene { grid-area: 1 / 1; position: relative; display: grid; opacity: 0; visibility: hidden; transition: opacity 1s ease, visibility 0s linear 1s; }
+.xh-scene.is-active { opacity: 1; visibility: visible; z-index: 1; transition: opacity 1.1s ease; }
+.xh-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; transform: scale(1.07); transition: transform 0s linear 1s; }
+.is-active .xh-bg { transform: none; transition: transform 9s cubic-bezier(.2, .5, .3, 1); }
+/* text sits on the empty left third of the photograph */
+.xh-left::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .7) 0%, rgba(0, 0, 0, .34) 34%, transparent 58%), linear-gradient(0deg, rgba(0, 0, 0, .62), transparent 24%); }
+.xh-copy { position: relative; z-index: 2; align-self: center; box-sizing: content-box; width: min(460px, 35vw); padding: 120px var(--pad) 110px; }
+.xh-copy > * { opacity: 0; transform: translateY(18px); transition: opacity 0s linear 1s, transform 0s linear 1s; }
+.is-active .xh-copy > * { opacity: 1; transform: none; transition: opacity 1s ease calc(var(--n, 0) * 140ms + 450ms), transform 1.1s var(--ease) calc(var(--n, 0) * 140ms + 450ms); }
+.xh-copy > :nth-child(2) { --n: 1; } .xh-copy > :nth-child(3) { --n: 2; } .xh-copy > :nth-child(4) { --n: 3; } .xh-copy > :nth-child(5) { --n: 4; } .xh-copy > :nth-child(6) { --n: 5; }
+.xh-eye { font-size: 13px; letter-spacing: .05em; color: var(--gold-soft); margin-bottom: 16px; }
+.xh-title { font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 3.7vw, 58px); line-height: 1.14; letter-spacing: .01em; margin-bottom: clamp(18px, 3vh, 30px); }
+.xh-title em, .xs-head em, .pd-more em { color: var(--gold-soft); }
+.xh-items { border-top: 1px solid rgba(244, 236, 220, .2); margin-bottom: 26px; }
+.xh-items a { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 13px 0; border-bottom: 1px solid rgba(244, 236, 220, .2); font-size: clamp(17px, 1.45vw, 21px); letter-spacing: .01em; transition: color .35s, padding-left .45s var(--ease); }
+.xh-items a:hover { color: var(--gold-soft); padding-left: 10px; }
+.xh-items i { font-style: normal; font-size: 14px; letter-spacing: .06em; color: var(--gold-soft); white-space: nowrap; }
+.xh-more { display: inline-flex; align-items: center; gap: 14px; font-size: 14px; letter-spacing: .04em; color: var(--cream); }
+.xh-more:hover { color: var(--gold-soft); }
+.xh-more:hover .arrow { width: 32px; }
+/* the logs: big on black, title above them */
+.xh-top .xh-bg { inset: auto 0 0 0; height: 69%; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); }
+.xh-top .xh-copy { align-self: start; justify-self: center; text-align: center; width: min(760px, 88vw); padding: clamp(100px, 12.5vh, 132px) 0 0; }
+.xh-top .xh-title { margin-bottom: 14px; }
+.xh-top .xh-items { display: flex; justify-content: center; gap: clamp(18px, 4vw, 56px); border: 0; margin: 0; }
+.xh-top .xh-items a { border: 0; padding: 4px 0; gap: 12px; }
+.xh-top .xh-items a:hover { padding-left: 0; }
+/* the feast box */
+.xf-price { font-size: clamp(24px, 2.2vw, 32px); letter-spacing: .01em; color: var(--gold-soft); margin: -6px 0 16px; }
+.xf-price i { font-size: 14px; letter-spacing: .05em; margin-left: 8px; }
+.xf-list { columns: 2; column-gap: 26px; font-size: 14px; line-height: 1.8; letter-spacing: .04em; color: var(--cream-dim); margin-bottom: 20px; }
+.xf-list li { padding: 2px 0 2px 16px; position: relative; break-inside: avoid; }
+.xf-list li::before { content: ""; position: absolute; left: 0; top: 1em; width: 5px; height: 5px; border: 1px solid var(--gold); transform: rotate(45deg); }
+.xf-promo { display: inline-block; padding: 8px 20px; border-radius: 99px; background: #a8231b; color: #fff; font-size: 13px; letter-spacing: .05em; margin-bottom: 24px; }
+.xf-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+
+/* scene switches */
+.xh-dots { position: absolute; z-index: 4; left: 50%; bottom: 30px; transform: translateX(-50%); display: flex; gap: clamp(14px, 3vw, 34px); }
+.xh-dots button { display: grid; gap: 8px; font-size: 11.5px; letter-spacing: .24em; text-transform: uppercase; color: rgba(244, 236, 220, .45); transition: color .4s; padding: 6px 0; }
+.xh-dots button:hover, .xh-dots .is-active { color: var(--cream); }
+.xh-dots i { display: block; width: clamp(54px, 8vw, 96px); height: 1px; background: rgba(244, 236, 220, .2); position: relative; overflow: hidden; }
+.xh-dots i::after { content: ""; position: absolute; inset: 0; background: var(--gold-soft); transform: scaleX(0); transform-origin: left; }
+.xh-dots .is-active i::after { animation: xhold var(--hold, 8s) linear forwards; }
+.xh.is-held .xh-dots .is-active i::after { animation: none; transform: none; }
+@keyframes xhold { to { transform: scaleX(1); } }
+
+/* ───────── Christmas shop grid ───────── */
+.xs { max-width: 1560px; margin: 0 auto; padding: clamp(70px, 10vh, 120px) var(--pad) 120px; }
+.xs-head { text-align: center; display: grid; justify-items: center; gap: 14px; margin-bottom: clamp(34px, 6vh, 64px); }
+.xs-head h2, .pd-more h2 { font-size: clamp(38px, 4.4vw, 68px); }
+.xs-head em, .pd-more em { color: var(--gold-soft); }
+.xs-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.xmas-page .shop-stage img { width: 84%; }
+.shop-card h2 a:hover { color: var(--gold-soft); }
+.shop-brand { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+
+/* ───────── Product page ───────── */
+.pd { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(28px, 5vw, 96px); max-width: 1500px; margin: 0 auto; padding: clamp(112px, 14vh, 160px) var(--pad) 70px; align-items: start; }
+.pd-back { grid-column: 1 / -1; margin-bottom: -6px; }
+.pd-back .arrow { transform: scaleX(-1); }
+.pd-main { aspect-ratio: 1; display: grid; place-items: center; background: #000; box-shadow: 0 0 0 1px rgba(244, 236, 220, .08); overflow: hidden; }
+.pd-main img, .pd-main video { width: 100%; height: 100%; object-fit: contain; }
+.pd-main img.is-cutout { width: 78%; height: 78%; filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .8)); }
+.pd-thumbs { display: flex; gap: 10px; margin-top: 12px; }
+.pd-thumbs button { width: 84px; height: 84px; background: #000; box-shadow: 0 0 0 1px rgba(244, 236, 220, .12); opacity: .6; transition: opacity .3s, box-shadow .3s; position: relative; }
+.pd-thumbs button[aria-pressed="true"], .pd-thumbs button:hover { opacity: 1; box-shadow: 0 0 0 1px var(--gold); }
+.pd-thumbs img { width: 100%; height: 100%; object-fit: contain; }
+.pd-thumbs .is-video::after { content: "360°"; position: absolute; left: 0; right: 0; bottom: 4px; font-size: 10px; letter-spacing: .14em; color: var(--gold-soft); text-align: center; }
+.pd-info { position: sticky; top: 120px; }
+.pd-info h1 { font-size: clamp(40px, 4.4vw, 70px); margin: 12px 0 14px; }
+.pd-price { font-family: var(--serif); font-size: clamp(28px, 2.6vw, 38px); color: var(--gold-soft); margin-bottom: 20px; }
+.pd-price i { font-family: var(--sans); font-size: 15px; }
+.pd-desc { font-size: 17px; color: var(--cream-dim); max-width: 32em; margin-bottom: 22px; }
+.pd-info .xf-list { margin-bottom: 22px; }
+.pd-buy { display: flex; flex-wrap: wrap; align-items: stretch; gap: 14px; margin-top: 8px; }
+.pd-buy .cart-qty { margin: 0; }
+.pd-buy .cart-qty button { width: 44px; height: 100%; min-height: 50px; font-size: 18px; }
+.pd-buy .cart-qty output { min-width: 34px; font-size: 16px; }
+.pd-buy .btn { flex: 1; justify-content: center; min-width: 200px; }
+.pd-fine { margin-top: 18px; font-size: 13px; color: rgba(244, 236, 220, .45); }
+.pd-more { max-width: 1560px; margin: 0 auto; padding: 40px var(--pad) 120px; }
+.pd-more h2 { margin-bottom: 30px; }
+.pd-none { padding: 22vh var(--pad); text-align: center; display: grid; justify-items: center; gap: 24px; }
+.pd-none h1 { font-size: clamp(40px, 5vw, 72px); }
+
+@media (max-width: 900px) {
+  .xh { min-height: 0; }
+  .xh-scene { grid-template-rows: auto 1fr; }
+  .xh-bg { position: relative; inset: auto; height: 46svh; min-height: 300px; object-position: 96% 50%; }
+  .xh-left::after { inset: 0 0 auto 0; height: max(46svh, 300px); background: linear-gradient(0deg, #000 0, transparent 34%), linear-gradient(180deg, rgba(0, 0, 0, .55) 0, transparent 26%); }
+  .xh-copy { width: auto; align-self: start; padding: 4px var(--pad) 96px; }
+  .xh-top .xh-bg { height: auto; min-height: 0; aspect-ratio: 16 / 9; margin-top: 78px; order: 0; }
+  .xh-top .xh-copy { width: auto; padding: 18px var(--pad) 96px; }
+  .xh-top .xh-items { flex-direction: column; gap: 0; border-top: 1px solid rgba(244, 236, 220, .2); margin-top: 18px; text-align: left; }
+  .xh-top .xh-items a { border-bottom: 1px solid rgba(244, 236, 220, .2); padding: 13px 0; }
+  .xh-dots button { white-space: nowrap; }
+  .xs-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pd { grid-template-columns: minmax(0, 1fr); padding-top: 100px; }
+  .pd-info { position: static; }
+  .pd-thumbs button { width: 64px; height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xl { display: none; }
+  .xh-bg, .xh-copy > * { transform: none; opacity: 1; transition: none; }
+}
+
+/* ───────── Look: white on black (no gold), big condensed capitals for headings and names, plain sans for reading text.
+   Prices sit on the right of their row everywhere. The site logo keeps its own type. ───────── */
+.xmas-page { --gold: #fff; --gold-soft: #fff; --line: rgba(255, 255, 255, .3); --cream: #fff; --cream-dim: rgba(255, 255, 255, .7);
+  --serif: "Anton", "Impact", "Arial Narrow", sans-serif; --sans: "Jost", "Helvetica Neue", Arial, sans-serif; font-family: var(--sans); color: #fff; }
+.xmas-page .logo-script { font-family: "Instrument Serif", "Times New Roman", serif; }
+.xmas-page h1, .xmas-page h2, .xmas-page h3, .xmas-page .xl-title { font-family: var(--serif); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: .98; }
+.xmas-page em { font-style: normal; }
+.xmas-page .xh-eye { font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .8); }
+.xmas-page .xh-title { font-size: clamp(50px, 6.3vw, 108px); line-height: .96; }
+.xmas-page .xh-copy { width: min(600px, 42vw); }
+.xmas-page .xh-items a { font-family: var(--serif); text-transform: uppercase; font-size: clamp(21px, 2vw, 30px); letter-spacing: .02em; padding: 14px 0; }
+.xmas-page .xh-items i { font-size: 1em; letter-spacing: .02em; }
+.xmas-page .xh-more { font-size: 13px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+.xmas-page .xh-top .xh-bg { height: 63%; }
+.xmas-page .xh-top .xh-copy { width: min(1000px, 92vw); }
+.xmas-page .xf-price { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; font-family: var(--serif); font-size: clamp(30px, 3vw, 46px); margin: 0 0 14px; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .25); border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.xmas-page .xf-price i { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; margin: 0; }
+.xmas-page .xf-list { font-size: 15px; letter-spacing: .02em; line-height: 1.6; }
+.xmas-page .xf-promo { font-weight: 500; letter-spacing: .14em; text-transform: uppercase; font-size: 12.5px; }
+.xmas-page .xh-dots button { font-weight: 500; }
+.xmas-page .xs-head h2, .xmas-page .pd-more h2 { font-size: clamp(44px, 5.6vw, 92px); }
+.xmas-page .lede, .xmas-page .pd-desc { font-size: 17px; }
+.xmas-page .shop-card h2 { font-size: clamp(22px, 1.7vw, 28px); line-height: 1.04; letter-spacing: .02em; }
+.xmas-page .shop-price { font-family: var(--serif); font-size: clamp(22px, 1.7vw, 28px); letter-spacing: .02em; }
+.xmas-page .shop-card p { font-size: 14.5px; }
+.xmas-page .shop-brand { color: rgba(255, 255, 255, .6); }
+.xmas-page .pd-info h1 { font-size: clamp(46px, 5.2vw, 88px); margin: 12px 0 18px; }
+.xmas-page .pd-price { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; font-family: var(--serif); font-size: clamp(30px, 3vw, 46px); padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .25); border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.xmas-page .pd-price i { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+.xmas-page .cart-head h2 { font-size: 40px; } .xmas-page .cart-info h3 { font-size: 20px; letter-spacing: .02em; } .xmas-page .cart-sub strong { font-family: var(--serif); font-size: 32px; }
+.xmas-page .xl-title { font-size: clamp(40px, 6.4vw, 76px); margin-top: clamp(-66px, -6.5vw, -26px); }
+.xmas-page .btn-solid { background: #fff; border-color: #fff; }
+@media (max-width: 900px) {
+  .xmas-page .xh-copy, .xmas-page .xh-top .xh-copy { width: auto; }
+  .xmas-page .xh-title { font-size: clamp(46px, 14vw, 72px); }
+  .xmas-page .xh-top .xh-bg { height: auto; }
+}
+.xmas-page .shop-stage::before { background: radial-gradient(circle, rgba(255, 255, 255, .1) 0%, transparent 68%); }
+
+/* one fixed layout for every hero scene: label, two-line title and the name / price rows always start at the same place */
+.xmas-page .xh-copy { align-self: start; padding-top: clamp(150px, 21vh, 210px); padding-bottom: 110px; }
+.xmas-page .xh-title { margin-bottom: clamp(22px, 3.4vh, 36px); }
+.xmas-page .xh-items { margin-bottom: 28px; }
+.xmas-page .xf-cta { gap: 14px 26px; }
+.xmas-page .xf-cta .xf-promo { margin: 0; }
+/* switching: the old scene clears before the new one arrives, so nothing ghosts through the text */
+.xmas-page .xh-scene { transition: opacity .45s ease, visibility 0s linear .45s; }
+.xmas-page .xh-scene.is-active { transition: opacity .9s ease .4s; }
+.xmas-page .xh-copy > * { transition: opacity 0s linear .45s, transform 0s linear .45s; }
+.xmas-page .is-active .xh-copy > * { transition: opacity .8s ease calc(var(--n, 0) * 110ms + 650ms), transform .9s var(--ease) calc(var(--n, 0) * 110ms + 650ms); }
+/* the logs photo is centred, so it is set into the right side on black */
+.xmas-page .xh-logs .xh-bg { inset: 0 0 0 auto; width: 62%; object-fit: contain; object-position: 50% 58%; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 100%); }
+.xmas-page .xh-logs::after { background: none; }
+@media (max-width: 900px) {
+  .xmas-page .xh-copy { padding: 6px var(--pad) 96px; }
+  .xmas-page .xh-bg, .xmas-page .xh-logs .xh-bg { position: relative; inset: auto; width: 100%; height: 44svh; min-height: 290px; }
+  .xmas-page .xh-logs .xh-bg { object-fit: cover; object-position: 50% 50%; -webkit-mask-image: none; mask-image: none; }
+}
+.xmas-page .xh-eye { margin: 0 0 16px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xmas-page .xh-title { margin-top: 0; }
+.xmas-page .xh-copy { padding-bottom: 70px; }
+.xmas-page .xh-scene { grid-template-columns: minmax(0, 1fr); }
+.xmas-page .xh-copy { min-width: 0; }
+@media (max-width: 900px) {
+  .xmas-page .xh-copy { box-sizing: border-box; width: 100%; }
+  .xmas-page .xh-logs .xh-bg { object-fit: contain; object-position: 50% 70%; }
+}
+
+/* ───────── Stand-alone header and footer: Daily Ground mark, one Shop link, the bag ───────── */
+.xd-header { display: flex; align-items: center; gap: 28px; padding-top: 12px; padding-bottom: 12px; }
+.xd-logo { display: block; line-height: 0; }
+.xd-logo img { width: 62px; height: auto; }
+.xd-nav { margin-left: auto; }
+.xd-nav a { font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #fff; padding: 10px 4px; }
+.xd-nav a:hover { opacity: .7; }
+.xmas-page .xd-header .bag { margin-left: 8px; margin-right: 0; }
+.xd-footer { background: #000; border-top: 1px solid rgba(255, 255, 255, .14); gap: 22px; }
+.xd-footer img { width: 84px; height: auto; opacity: .9; }
+/* loader title: always one centred line */
+.xmas-page .xl-mid { text-align: center; }
+.xmas-page .xl-title { white-space: nowrap; text-align: center; width: 100%; font-size: clamp(30px, 7.4vw, 60px); letter-spacing: .03em; }
+@media (max-width: 900px) { .xd-logo img { width: 52px; } }

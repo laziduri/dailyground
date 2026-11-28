@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Specials — Daily Ground</title>
+<meta name="description" content="Christmas tarts and yule logs from Two Bakers and the Christmas Feast Box from Daily Ground. Order online.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="christmas.css">
+</head>
+<body class="shop-page xmas-page">
+
+<!-- preloader: logo on black, snow settling on it, then the screen is eaten away from the bottom up -->
+<div class="xl" id="xl" role="status" aria-label="Loading the Christmas specials">
+  <canvas class="xl-snow" id="xlSnow" aria-hidden="true"></canvas>
+  <div class="xl-mid" aria-hidden="true">
+    <img class="xl-logo" id="xlLogo" src="assets/xmas/logo-dg-white.webp" alt="" width="900" height="866">
+    <img class="xl-garland" src="assets/xmas/garland.webp" alt="" width="1344" height="576">
+    <p class="xl-title">Christmas <em>Specials</em></p>
+  </div>
+</div>
+
+<header class="site-header is-scrolled xd-header">
+  <a class="xd-logo" href="./" aria-label="Daily Ground — Christmas specials">
+    <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
+  </a>
+  <nav class="xd-nav" aria-label="Main">
+    <a href="./#shop">Shop</a>
+  </nav>
+  <button class="bag" id="bag" aria-label="Shopping bag, 0 items">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+    <span id="bagCount">0</span>
+  </button>
+</header>
+
+<main>
+  <section class="xh" id="hero" aria-roledescription="carousel" aria-label="Christmas specials">
+    <!-- 1 · the tarts -->
+    <div class="xh-scene xh-left" data-scene="tarts">
+      <img class="xh-bg" src="assets/xmas/hero-tarts.webp" alt="Apple cinnamon, chocolate hazelnut and yuzu lemon tarts on cake stands" width="2200" height="1244">
+      <div class="xh-copy">
+        <p class="xh-eye">Two Bakers, Christmas menu</p>
+        <h1 class="xh-title">The Christmas<br>Tarts</h1>
+        <ul class="xh-items" id="heroTarts"></ul>
+        <a class="xh-more" href="#shop">Order the tarts <span class="arrow" aria-hidden="true"></span></a>
+      </div>
+    </div>
+
+    <!-- 2 · the two logs -->
+    <div class="xh-scene xh-left xh-logs" data-scene="logs">
+      <img class="xh-bg" src="assets/xmas/hero-logs.webp" alt="Christmas hazelnut chocolate log and Christmas mini log" width="2200" height="1244">
+      <div class="xh-copy">
+        <p class="xh-eye">Two Bakers, Callebaut dark chocolate</p>
+        <h2 class="xh-title">The Yule<br>Logs</h2>
+        <ul class="xh-items" id="heroLogs"></ul>
+        <a class="xh-more" href="#shop">Order the logs <span class="arrow" aria-hidden="true"></span></a>
+      </div>
+    </div>
+
+    <!-- 3 · the feast box -->
+    <div class="xh-scene xh-left" data-scene="feast">
+      <img class="xh-bg" src="assets/xmas/hero-feast.webp" alt="Christmas Feast Box with ribs, sausages, rosti, lasagne, coleslaw and corn" width="2200" height="1244">
+      <div class="xh-copy" id="heroFeast"></div>
+    </div>
+
+    <canvas class="xh-snow" id="heroSnow" aria-hidden="true"></canvas>
+  </section>
+
+  <section class="xs" id="shop">
+    <div class="xs-head">
+      <p class="xh-eye">Order online</p>
+      <h2>The Christmas <em>Shop</em></h2>
+      <p class="lede">Tarts and logs by Two Bakers, the feast by Daily Ground. Cakes serve 6-10 pax unless stated.</p>
+    </div>
+    <ul class="shop-grid xs-grid" id="xmasGrid"></ul>
+  </section>
+</main>
+
+<footer class="site-footer xd-footer">
+  <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866" loading="lazy">
+  <p class="fine">© <span id="year">2026</span> Daily Ground · Christmas tarts and logs by Two Bakers</p>
+</footer>
+
+<script src="bag.js"></script>
+<script src="christmas.js"></script>
+</body>
+</html>

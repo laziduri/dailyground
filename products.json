@@ -1,0 +1,126 @@
+{
+ "currency": "sgd",
+ "note": "Daily Ground Christmas specials. price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser.",
+ "categories": [
+  "Christmas"
+ ],
+ "products": [
+  {
+   "id": "xmas-apple-cinnamon-tart",
+   "name": "Apple Cinnamon Tart",
+   "cat": 0,
+   "price": 5280,
+   "desc": "A rose of thinly sliced cinnamon apples, glazed and baked in a crisp tart shell. Serves 6-10.",
+   "img": "assets/tart-apple.webp",
+   "brand": "Two Bakers",
+   "kind": "tart",
+   "serves": "Serves 6-10 pax"
+  },
+  {
+   "id": "xmas-chocolate-hazelnut-tart",
+   "name": "Chocolate Hazelnut Tart",
+   "cat": 0,
+   "price": 5680,
+   "desc": "Made with Callebaut dark chocolate, crowned with hazelnut cream and rosemary. Serves 6-10.",
+   "img": "assets/tart-chocolate.webp",
+   "brand": "Two Bakers",
+   "kind": "tart",
+   "serves": "Serves 6-10 pax"
+  },
+  {
+   "id": "xmas-yuzu-lemon-tart",
+   "name": "Yuzu Lemon Tart",
+   "cat": 0,
+   "price": 5480,
+   "desc": "Bright yuzu lemon curd in a buttery shell, finished with piped cream and rosemary. Serves 6-10.",
+   "img": "assets/tart-lemon.webp",
+   "brand": "Two Bakers",
+   "kind": "tart",
+   "serves": "Serves 6-10 pax"
+  },
+  {
+   "id": "xmas-hazelnut-chocolate-log",
+   "name": "Christmas Hazelnut Chocolate Log",
+   "cat": 0,
+   "price": 5980,
+   "desc": "Made with Callebaut dark chocolate and wrapped in shards of dark chocolate. Serves 6-10.",
+   "img": "assets/xmas/log-sq.webp",
+   "brand": "Two Bakers",
+   "kind": "log",
+   "serves": "Serves 6-10 pax",
+   "video": "assets/xmas/log-spin.mp4",
+   "wide": "assets/xmas/log.webp"
+  },
+  {
+   "id": "xmas-mini-log",
+   "name": "Christmas Mini Log",
+   "cat": 0,
+   "price": 2990,
+   "desc": "Made with Callebaut dark chocolate, with a hand-piped Santa and Christmas tree. Serves 3-4.",
+   "img": "assets/xmas/mini-sq.webp",
+   "brand": "Two Bakers",
+   "kind": "log",
+   "serves": "Serves 3-4 pax",
+   "video": "assets/xmas/mini-spin.mp4",
+   "wide": "assets/xmas/mini.webp"
+  },
+  {
+   "id": "xmas-feast-box",
+   "name": "Christmas Feast Box",
+   "cat": 0,
+   "price": 10800,
+   "desc": "Half slab BBQ pork ribs, 2 chicken sausages, 2 signature rosti, 800g lasagne, house made coleslaw and corn cob. For 4-6.",
+   "img": "assets/xmas/box-top.webp",
+   "brand": "Daily Ground",
+   "kind": "feast",
+   "serves": "For 4-6 pax",
+   "includes": [
+    "Half Slab BBQ Pork Ribs",
+    "2 Chicken Sausage",
+    "2 Signature Rosti",
+    "Lasagne 800g",
+    "House Made Coleslaw",
+    "Corn Cob"
+   ],
+   "gallery": [
+    "assets/xmas/box-top.webp",
+    "assets/xmas/box-angle.webp",
+    "assets/xmas/box-spread.webp"
+   ],
+   "promo": "$10 off with code FEASTBOX"
+  },
+  {
+   "id": "xmas-beef-lasagne",
+   "name": "Beef Lasagne",
+   "cat": 0,
+   "price": 2400,
+   "desc": "A la carte. Slow-cooked beef ragu layered with pasta and baked under golden cheese.",
+   "img": "assets/xmas/lasagne.webp",
+   "brand": "Daily Ground",
+   "kind": "feast",
+   "serves": "A la carte"
+  },
+  {
+   "id": "xmas-bbq-pork-ribs",
+   "name": "BBQ Pork Ribs",
+   "cat": 0,
+   "price": 2990,
+   "desc": "A la carte. Half slab of pork ribs, glazed in house BBQ sauce and chargrilled.",
+   "img": "assets/xmas/ribs.webp",
+   "brand": "Daily Ground",
+   "kind": "feast",
+   "serves": "Half slab"
+  },
+  {
+   "id": "xmas-rosti",
+   "name": "Signature Rosti",
+   "cat": 0,
+   "price": 1400,
+   "desc": "A la carte. Golden, crisp-edged potato rosti.",
+   "img": "assets/xmas/rosti.webp",
+   "brand": "Daily Ground",
+   "kind": "feast",
+   "serves": "A la carte"
+  }
+ ]
+}

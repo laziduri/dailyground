@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop — Daily Ground</title>
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="christmas.css">
+</head>
+<body class="shop-page xmas-page">
+
+<header class="site-header is-scrolled xd-header">
+  <a class="xd-logo" href="./" aria-label="Daily Ground — Christmas specials">
+    <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
+  </a>
+  <nav class="xd-nav" aria-label="Main">
+    <a href="./#shop">Shop</a>
+  </nav>
+  <button class="bag" id="bag" aria-label="Shopping bag, 0 items">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+    <span id="bagCount">0</span>
+  </button>
+</header>
+
+<main id="product" aria-live="polite"></main>
+
+<footer class="site-footer xd-footer">
+  <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866" loading="lazy">
+  <p class="fine">© <span id="year">2026</span> Daily Ground · Christmas tarts and logs by Two Bakers</p>
+</footer>
+
+<script src="bag.js"></script>
+<script src="product.js"></script>
+</body>
+</html>
