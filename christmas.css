@@ -220,3 +220,10 @@
 .xmas-page main, .xmas-page .site-footer { position: relative; z-index: 1; }
 .xmas-page .shop-card { background: transparent; }
 .xmas-page .shop-stage img:not(.is-spin) { background: #000; }
+
+/* phones: two cards side by side are too narrow for name + price on one line, so the price sits under the name */
+@media (max-width: 700px) {
+  .xmas-page .shop-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .xmas-page .shop-card h2 { font-size: 20px; overflow-wrap: anywhere; }
+  .xmas-page .shop-price { font-size: 18px; }
+}
