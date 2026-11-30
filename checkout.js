@@ -14,14 +14,22 @@
   const iso = d => d.toISOString().slice(0, 10);
   const min = new Date(sgToday.getTime() + 2 * 86400e3), max = new Date(sgToday.getTime() + 120 * 86400e3);
   date.min = iso(min); date.max = iso(max);
+  // days with no delivery or collection (kitchen closed); the server checks these too
+  const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01'];
+  const CLOSED_TEXT = '24–26 December, 31 December and 1 January';
+  while (CLOSED.includes(iso(min))) min.setTime(min.getTime() + 86400e3);   // the earliest open day
+  date.min = iso(min);
   const earliest = min.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   // date boxes show day/month or month/day depending on the phone's settings, so the picked date is also spelled out
   const words = v => new Date(v + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const sayDate = () => {
     const kind = collecting() ? 'collection' : 'delivery', v = date.value;
-    $('#coDateHint').textContent = v && v >= date.min && v <= date.max
-      ? `${kind[0].toUpperCase() + kind.slice(1)} on ${words(v)}.`
-      : `Orders need two days. The earliest ${kind} is ${earliest}.`;
+    $('#coDateHint').textContent = v && CLOSED.includes(v)
+      ? `Sorry, we're closed on ${words(v)}. No delivery or collection on ${CLOSED_TEXT}.`
+      : v && v >= date.min && v <= date.max
+        ? `${kind[0].toUpperCase() + kind.slice(1)} on ${words(v)}.`
+        : `Orders need two days. The earliest ${kind} is ${earliest}. Closed ${CLOSED_TEXT}.`;
+    $('#coDateHint').classList.toggle('is-bad', !!v && CLOSED.includes(v));
   };
   if (!date.value) date.value = date.min;   // start on the earliest day; the customer can change it
   date.addEventListener('input', sayDate); date.addEventListener('change', sayDate);
@@ -81,6 +89,7 @@
       const picked = d.delivery_date ? `You picked ${words(d.delivery_date)}. ` : '';
       return ['delivery_date', `${picked}Please choose a ${kind} date between ${earliest} and ${words(date.max)}.`];
     }
+    if (CLOSED.includes(d.delivery_date)) return ['delivery_date', `We're closed on ${words(d.delivery_date)}. No delivery or collection on ${CLOSED_TEXT}, please pick another day.`];
     return null;
   };
 

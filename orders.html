@@ -2,41 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orders — Daily Ground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Ground — Back office</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="orders.css">
 </head>
 <body>
 
-<section class="ob-login" id="login" hidden>
-  <form class="ob-login-box" id="loginForm">
+<section class="login" id="login" hidden>
+  <form class="login-box" id="loginForm">
     <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
-    <h1>Orders</h1>
+    <h1>Back office</h1>
+    <p class="login-sub">Sign in with your staff account.</p>
     <label><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
     <label><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
-    <p class="ob-err" id="loginErr" role="alert"></p>
-    <button class="ob-btn ob-btn-solid" type="submit">Sign in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn btn-primary" type="submit">Sign in</button>
   </form>
 </section>
 
-<div class="ob" id="board" hidden>
-  <header class="ob-top">
-    <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
-    <h1>Orders</h1>
-    <div class="ob-top-right">
-      <span class="ob-who" id="who"></span>
-      <button class="ob-btn" id="reload" type="button">Refresh</button>
-      <button class="ob-btn" id="signout" type="button">Sign out</button>
+<div class="app" id="app" hidden>
+  <aside class="sb" aria-label="Sections">
+    <div class="sb-brand"><img src="assets/xmas/logo-dg-white.webp" alt="" width="900" height="866"><span>Daily Ground</span></div>
+    <nav class="sb-nav" id="nav">
+      <a href="#dashboard" data-view="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="2"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg><span>Dashboard</span></a>
+      <a href="#orders" data-view="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Orders</span><b class="badge" id="badgeNew" hidden></b></a>
+      <a href="#customers" data-view="customers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.1 4.4 1.8 5 4.9"/></svg><span>Customers</span></a>
+    </nav>
+    <div class="sb-foot">
+      <a class="sb-link" href="/christmas" target="_blank" rel="noopener">View shop ↗</a>
+      <span class="sb-who" id="who"></span>
+      <button class="sb-link" id="signout" type="button">Sign out</button>
     </div>
-  </header>
-  <nav class="ob-tabs" id="tabs" aria-label="Columns"></nav>
-  <main class="ob-cols" id="cols" aria-live="polite"></main>
-  <p class="ob-toast" id="toast" role="status"></p>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <h1 id="title">Dashboard</h1>
+      <div class="top-act" id="topAct"></div>
+    </header>
+    <div class="view" id="view" aria-live="polite"></div>
+  </main>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-bg" data-close></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <header class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></header>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+  </div>
+
+  <p class="toast" id="toast" role="status"></p>
 </div>
 
 <script src="orders.js"></script>

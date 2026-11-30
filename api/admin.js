@@ -8,7 +8,7 @@
 const B = require('./_lib/backend');
 const NEXT = ['new', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const STAMP = { preparing: 'preparing_at', out_for_delivery: 'out_for_delivery_at', delivered: 'delivered_at' };
-const FIELDS = 'id,order_no,created_at,status,name,phone,email,address,unit,postal,delivery_date,notes,items,subtotal,discount,total,paid_at,preparing_at,out_for_delivery_at,delivered_at,staff_notes,emails';
+const FIELDS = 'id,order_no,created_at,status,name,phone,email,address,unit,postal,delivery_date,notes,items,subtotal,discount,total,payment_intent,paid_at,preparing_at,out_for_delivery_at,delivered_at,staff_notes,emails';
 
 async function signIn(res, grant, body) {
   const r = await B.auth(`/token?grant_type=${grant}`, { body });
@@ -43,8 +43,8 @@ module.exports = async (req, res) => {
     if (!who) return res.status(401).json({ error: 'Please sign in again.' });
 
     if (b.action === 'list') {
-      const since = B.addDays(B.sgToday(), -30);   // delivered and cancelled orders stay on the board for 30 days
-      const orders = await B.db(`/orders?select=${FIELDS}&status=neq.unpaid&or=(status.in.(new,preparing,out_for_delivery),delivery_date.gte.${since})&order=delivery_date.asc,order_no.asc&limit=500`);
+      // every paid order (newest 1000): the board, the dashboard and the customer list are all worked out from these
+      const orders = await B.db(`/orders?select=${FIELDS}&status=neq.unpaid&order=order_no.desc&limit=1000`);
       return res.status(200).json({ orders });
     }
 

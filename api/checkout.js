@@ -6,7 +6,9 @@
 const B = require('./_lib/backend');
 const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
 const DELIVERY_FEE = 2000;   // flat S$20 delivery (cents); self collection is free. Keep in step with checkout.js in the browser.
-const LEAD_DAYS = 2;   // earliest delivery: two days from today (Singapore time)
+const LEAD_DAYS = 2;
+// days with no delivery or collection (kitchen closed). Keep in step with CLOSED in checkout.js in the browser.
+const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01'];   // earliest delivery: two days from today (Singapore time)
 const bad = (res, error) => res.status(400).json({ error });
 
 module.exports = async (req, res) => {
@@ -47,6 +49,7 @@ module.exports = async (req, res) => {
   if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(Date.parse(cu.delivery_date)) || cu.delivery_date < earliest || cu.delivery_date > B.addDays(B.sgToday(), 120)) {
     return bad(res, `Please choose a ${collect ? 'collection' : 'delivery'} date from ${earliest}.`);
   }
+  if (CLOSED.includes(cu.delivery_date)) return bad(res, 'We are closed on 24–26 December, 31 December and 1 January. Please choose another date.');
 
   const site = B.siteOf(req);
   const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);

@@ -279,3 +279,4 @@
 .co-choice input:checked + span { border-color: #fff; background: rgba(255, 255, 255, .1); }
 .co-choice input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 #coAddr[hidden] { display: none; }
+.co-hint.is-bad { color: #e8a27c; }
