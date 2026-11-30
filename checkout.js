@@ -5,6 +5,8 @@
   const { money, esc } = FSG;
   const form = $('#coForm'), pay = $('#coPay'), msg = $('#coMsg'), date = $('#coDate');
   const SAVE = 'dg-details';
+  const DELIVERY_FEE = 2000;   // flat S$20 (cents); the server charges the same
+  const collecting = () => form.elements.fulfilment.value === 'collection';
   $('#year').textContent = new Date().getFullYear();
 
   // earliest delivery: two days from today in Singapore (the server checks this again)
@@ -12,12 +14,14 @@
   const iso = d => d.toISOString().slice(0, 10);
   const min = new Date(sgToday.getTime() + 2 * 86400e3), max = new Date(sgToday.getTime() + 120 * 86400e3);
   date.min = iso(min); date.max = iso(max);
-  $('#coDateHint').textContent = `Orders need two days. The earliest delivery is ${min.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}.`;
+  const earliest = min.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const sayDate = () => { $('#coDateHint').textContent = `Orders need two days. The earliest ${collecting() ? 'collection' : 'delivery'} is ${earliest}.`; };
 
   // details typed last time on this device come back (kept only in this browser)
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE)) || {};
     for (const k of ['name', 'phone', 'email', 'address', 'unit', 'postal']) if (saved[k] && form.elements[k]) form.elements[k].value = saved[k];
+    if (saved.fulfilment === 'collection') form.elements.fulfilment.value = 'collection';
   } catch { /* nothing saved */ }
 
   const paint = ls => {
@@ -31,13 +35,26 @@
         </div>
         <span class="co-price">${money(l.price * l.qty)}</span>
       </li>`).join('') : '<li class="cart-empty">Your bag is empty. <a href="/christmas#shop">Back to the shop</a></li>';
-    $('#coTotal').textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0));
+    const fee = ls.length && !collecting() ? DELIVERY_FEE : 0;
+    $('#coFeeName').textContent = collecting() ? 'Self collection' : 'Delivery';
+    $('#coFee').textContent = fee ? money(fee) : 'Free';
+    $('#coTotal').textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0) + fee);
     pay.disabled = !ls.length;
   };
   document.addEventListener('fsg:bag', e => paint(e.detail));
   // coming back from Stripe with the browser's back button: the button works again
   addEventListener('pageshow', e => { if (e.persisted) { pay.textContent = 'Continue to payment'; pay.disabled = !FSG.lines().length; } });
-  FSG.catalogue.then(() => paint(FSG.lines()));
+  let ready = false;
+  FSG.catalogue.then(() => { ready = true; paint(FSG.lines()); });
+  // delivery or self collection: collection hides the address and drops the S$20
+  const setMode = () => {
+    const c = collecting();
+    $('#coAddr').hidden = c; $('#coCollectHint').hidden = !c;
+    $('#coDateLabel').textContent = c ? 'Collection date' : 'Delivery date';
+    sayDate(); if (ready) paint(FSG.lines());
+  };
+  form.addEventListener('change', e => { if (e.target.name === 'fulfilment') setMode(); });
+  setMode();
   $('#coLines').addEventListener('click', e => {
     const b = e.target.closest('button[data-d]'); if (!b) return;
     const l = FSG.lines().find(x => x.id === b.closest('.co-line').dataset.id);
@@ -48,9 +65,9 @@
     if (!d.name) return ['name', 'Please add your name.'];
     if (d.phone.replace(/\D/g, '').length < 8) return ['phone', 'Please add a mobile number we can reach you on.'];
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ['email', 'Please add an email address for your receipt.'];
-    if (d.address.length < 3) return ['address', 'Please add the delivery address.'];
-    if (!/^\d{6}$/.test(d.postal)) return ['postal', 'Please add a 6-digit postal code.'];
-    if (!d.delivery_date || d.delivery_date < date.min || d.delivery_date > date.max) return ['delivery_date', 'Please choose a delivery date from ' + date.min + '.'];
+    if (d.fulfilment !== 'collection' && d.address.length < 3) return ['address', 'Please add the delivery address.'];
+    if (d.fulfilment !== 'collection' && !/^\d{6}$/.test(d.postal)) return ['postal', 'Please add a 6-digit postal code.'];
+    if (!d.delivery_date || d.delivery_date < date.min || d.delivery_date > date.max) return ['delivery_date', `Please choose a ${d.fulfilment === 'collection' ? 'collection' : 'delivery'} date from ${date.min}.`];
     return null;
   };
 
@@ -60,11 +77,11 @@
     form.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
     const bad = check(d);
     if (bad) { msg.textContent = bad[1]; const f = form.elements[bad[0]]; f.setAttribute('aria-invalid', 'true'); f.focus(); return; }
-    try { localStorage.setItem(SAVE, JSON.stringify({ name: d.name, phone: d.phone, email: d.email, address: d.address, unit: d.unit, postal: d.postal })); } catch { /* private mode */ }
+    try { localStorage.setItem(SAVE, JSON.stringify({ fulfilment: d.fulfilment, name: d.name, phone: d.phone, email: d.email, address: d.address, unit: d.unit, postal: d.postal })); } catch { /* private mode */ }
 
     pay.disabled = true; pay.textContent = 'Opening payment…'; msg.textContent = '';
     try {
-      const { company, ...customer } = d;
+      const { dg_trap_7q: company, ...customer } = d;   // hidden robot trap; named so browser autofill leaves it alone
       const r = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: FSG.lines().map(l => ({ id: l.id, qty: l.qty })), customer, company }),

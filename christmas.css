@@ -268,3 +268,14 @@
   .co-sum { position: static; order: -1; padding: 20px 18px; }
 }
 @media (max-width: 520px) { .co-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* checkout: delivery or self collection */
+.co-choice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.co-choice label { position: relative; cursor: pointer; }
+.co-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.co-choice label > span { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; background: rgba(255, 255, 255, .04); transition: border-color .25s, background .25s; }
+.co-choice strong { font-weight: 500; font-size: 16px; }
+.co-choice em { font-style: normal; font-size: 14px; color: var(--cream-dim); }
+.co-choice input:checked + span { border-color: #fff; background: rgba(255, 255, 255, .1); }
+.co-choice input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+#coAddr[hidden] { display: none; }

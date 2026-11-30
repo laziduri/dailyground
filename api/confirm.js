@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   try {
     const o = await B.settle(req.query.session_id, B.siteOf(req));
     if (!o) return res.status(200).json({});
-    return res.status(200).json({ order_no: `DG-${o.order_no}`, status: o.status, first_name: String(o.name).split(' ')[0], delivery_date: o.delivery_date });
+    return res.status(200).json({ order_no: `DG-${o.order_no}`, status: o.status, first_name: String(o.name).split(' ')[0], delivery_date: o.delivery_date, collection: o.address === B.COLLECT });
   } catch (e) {
     console.error('confirm failed', e.message);
     return res.status(200).json({});

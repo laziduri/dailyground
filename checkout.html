@@ -44,26 +44,34 @@
       </fieldset>
 
       <fieldset>
-        <legend>Delivery</legend>
+        <legend>Delivery or collection</legend>
+        <div class="co-choice" role="radiogroup" aria-label="Delivery or self collection">
+          <label><input type="radio" name="fulfilment" value="delivery" checked><span><strong>Delivery</strong><em>S$20 flat</em></span></label>
+          <label><input type="radio" name="fulfilment" value="collection"><span><strong>Self collection</strong><em>Free</em></span></label>
+        </div>
+        <p class="co-hint" id="coCollectHint" hidden>We’ll message you the collection address and time before your date.</p>
+        <div id="coAddr">
         <label class="co-field"><span>Address</span><input name="address" autocomplete="street-address" required maxlength="300" placeholder="Block / street"></label>
         <div class="co-two">
           <label class="co-field"><span>Unit <i>(optional)</i></span><input name="unit" autocomplete="address-line2" maxlength="40" placeholder="#01-23"></label>
           <label class="co-field"><span>Postal code</span><input name="postal" autocomplete="postal-code" inputmode="numeric" required pattern="\d{6}" maxlength="6"></label>
         </div>
-        <label class="co-field"><span>Delivery date</span><input name="delivery_date" type="date" required id="coDate"></label>
+        </div>
+        <label class="co-field"><span id="coDateLabel">Delivery date</span><input name="delivery_date" type="date" required id="coDate"></label>
         <p class="co-hint" id="coDateHint"></p>
         <label class="co-field"><span>Notes <i>(optional)</i></span><textarea name="notes" rows="3" maxlength="1000" placeholder="Gate code, a message for the card, best time to call…"></textarea></label>
       </fieldset>
 
-      <input class="co-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input class="co-hp" name="dg_trap_7q" id="dg_trap_7q" type="text" tabindex="-1" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore aria-hidden="true">
       <p class="co-msg" id="coMsg" role="alert"></p>
       <button class="btn btn-solid co-pay" id="coPay" type="submit" disabled>Continue to payment</button>
-      <p class="co-fine">You’ll pay securely on Stripe’s page, where you can also enter a promo code. We email your receipt, then again when your order is being prepared and when it’s on its way.</p>
+      <p class="co-fine">You’ll pay securely on Stripe’s page, where you can also enter a promo code. We email your receipt, then again when your order is being prepared and when it’s on its way or ready to collect.</p>
     </form>
 
     <aside class="co-sum" aria-labelledby="coSumTitle">
       <h2 id="coSumTitle">Your order</h2>
       <ul class="co-lines" id="coLines"><li class="cart-empty">Loading…</li></ul>
+      <p class="co-row" id="coFeeRow"><span id="coFeeName">Delivery</span><span id="coFee">S$20.00</span></p>
       <p class="co-row co-total"><span>Total</span><strong id="coTotal">S$0.00</strong></p>
     </aside>
   </div>

@@ -9,11 +9,11 @@
   const COLS = [
     { id: 'new', name: 'New', next: 'preparing', go: 'Start preparing' },
     { id: 'preparing', name: 'Preparing', next: 'out_for_delivery', go: 'Out for delivery', back: 'new' },
-    { id: 'out_for_delivery', name: 'Out for delivery', next: 'delivered', go: 'Mark delivered', back: 'preparing' },
-    { id: 'delivered', name: 'Delivered', back: 'out_for_delivery' },
+    { id: 'out_for_delivery', name: 'Out / ready', next: 'delivered', go: 'Mark delivered', back: 'preparing' },
+    { id: 'delivered', name: 'Done', back: 'out_for_delivery' },
   ];
   const NAME = { new: 'New', preparing: 'Preparing', out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
-  const MAILED = { received: 'Receipt', notify: 'New-order alert', preparing: 'Preparing email', out_for_delivery: 'On-its-way email', delivered: 'Delivered email', delivered_notify: 'Delivery alert', cancelled: 'Cancellation email' };
+  const MAILED = { received: 'Receipt', notify: 'New-order alert', preparing: 'Preparing email', out_for_delivery: 'On-its-way / ready email', delivered: 'Delivered / collected email', delivered_notify: 'Done alert', cancelled: 'Cancellation email' };
 
   let session = null, orders = [], shown = 'new', busy = false;
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
@@ -64,20 +64,28 @@
     const d = new Date(iso + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
     return { text: diff === 0 ? `Today · ${d}` : diff === 1 ? `Tomorrow · ${d}` : diff < 0 ? `${d} (past)` : d, cls: diff <= 0 ? 'is-today' : diff === 1 ? 'is-soon' : '' };
   };
+  const COLLECT = 'Self collection';
+  const isCollect = o => o.address === COLLECT;
+  const fee = o => isCollect(o) ? 0 : Math.max(0, o.total + (o.discount || 0) - o.subtotal);
+  // the button and back-link names change for self collection orders
+  const GO = { out_for_delivery: 'Ready for collection', delivered: 'Mark collected' };
   const addr = o => [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
   const wa = p => { const n = p.replace(/\D/g, ''); return n.length === 8 ? '65' + n : n; };
 
   const card = o => {
-    const col = COLS.find(c => c.id === o.status), day = dayLabel(o.delivery_date);
+    const col = COLS.find(c => c.id === o.status), day = dayLabel(o.delivery_date), c = isCollect(o);
+    const goName = col && col.next ? (c && GO[col.next]) || col.go : '';
+    const backName = col && col.back ? (c && col.back === 'out_for_delivery' ? 'Ready for collection' : NAME[col.back]) : '';
     const log = (o.emails || []).filter(m => MAILED[m.kind]).map(m => `<span class="${m.sent ? '' : 'bad'}">${MAILED[m.kind]} ${m.sent ? 'sent' : 'not sent'}</span>`).join(' · ');
     return `
     <article class="oc" data-id="${esc(o.id)}">
       <div class="oc-head"><span class="oc-ref">DG-${esc(o.order_no)}</span><span class="oc-date ${day.cls}">${esc(day.text)}</span></div>
+      <p class="oc-how ${c ? 'is-collect' : ''}">${c ? 'Self collection' : `Delivery · ${money(fee(o))}`}</p>
       <p class="oc-name">${esc(o.name)}${o.status === 'cancelled' ? ' · <em>Cancelled</em>' : ''}</p>
       <ul class="oc-items">${(o.items || []).map(l => `<li><span>${esc(l.qty)} × ${esc(l.name)}</span><span>${money(l.price * l.qty)}</span></li>`).join('')}</ul>
       <p class="oc-total"><span>${o.discount ? `Promo −${money(o.discount)} · ` : ''}Paid</span><strong>${money(o.total)}</strong></p>
       <div class="oc-info">
-        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr(o))}" target="_blank" rel="noopener">${esc(addr(o))}</a>
+        ${c ? '' : `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr(o))}" target="_blank" rel="noopener">${esc(addr(o))}</a>`}
         <span><a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${esc(o.phone)}</a> · <a href="https://wa.me/${esc(wa(o.phone))}" target="_blank" rel="noopener">WhatsApp</a></span>
         <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>
       </div>
@@ -86,10 +94,10 @@
       ${col && col.next ? `
       <div class="oc-act">
         <label class="oc-mail"><input type="checkbox" class="oc-email" checked> Email ${esc(o.name.split(' ')[0])} about it</label>
-        <button class="ob-btn ob-btn-solid" data-move="${col.next}" type="button">${col.go} →</button>
+        <button class="ob-btn ob-btn-solid" data-move="${col.next}" type="button">${goName} →</button>
       </div>` : ''}
       <div class="oc-sub">
-        ${col && col.back ? `<button type="button" data-move="${col.back}" data-quiet>← Back to ${NAME[col.back]}</button>` : ''}
+        ${col && col.back ? `<button type="button" data-move="${col.back}" data-quiet>← Back to ${backName}</button>` : ''}
         ${o.status === 'cancelled' ? `<button type="button" data-move="new" data-quiet>Restore to New</button>` : ''}
         ${o.status !== 'delivered' && o.status !== 'cancelled' ? `<button type="button" data-move="cancelled">Cancel order</button>` : ''}
       </div>
@@ -134,13 +142,14 @@
     const box = el.querySelector('.oc-email');
     if (to === 'cancelled' && !confirm(`Cancel order DG-${o.order_no} for ${o.name}?\nRefund the payment in Stripe yourself.`)) return;
     const email = !quiet && (to === 'cancelled' ? confirm(`Email ${o.name} that DG-${o.order_no} is cancelled?`) : !!(box && box.checked));
-    if (to === 'delivered' && !confirm(`Mark DG-${o.order_no} as delivered?${email ? `\n${o.name} will get a "delivered" email.` : ''}\nhello@dailyground.co is told too.`)) return;
+    const done = isCollect(o) ? 'collected' : 'delivered';
+    if (to === 'delivered' && !confirm(`Mark DG-${o.order_no} as ${done}?${email ? `\n${o.name} will get a "${done}" email.` : ''}\nhello@dailyground.co is told too.`)) return;
     busy = true; el.querySelectorAll('button').forEach(x => { x.disabled = true; });
     try {
       const d = await api('move', { id: o.id, status: to, email });
       Object.assign(o, d.order);
       paint();
-      toast(`DG-${o.order_no} → ${NAME[to]}${email ? (d.emailed ? ' · customer emailed' : ' · email NOT sent') : ''}`, email && !d.emailed);
+      toast(`DG-${o.order_no} → ${isCollect(o) ? ({ out_for_delivery: 'Ready for collection', delivered: 'Collected' }[to] || NAME[to]) : NAME[to]}${email ? (d.emailed ? ' · customer emailed' : ' · email NOT sent') : ''}`, email && !d.emailed);
     } catch (err) { toast(err.message, true); paint(); }
     busy = false;
   });

@@ -40,7 +40,7 @@ try { localStorage.removeItem('fsg-bag'); } catch (e) {}
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const day = new Date(o.delivery_date + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     document.getElementById('tkTitle').textContent = 'Thank you, ' + o.first_name;
-    document.getElementById('tkRef').innerHTML = 'Order <strong>' + esc(o.order_no) + '</strong> · delivery on ' + esc(day);
+    document.getElementById('tkRef').innerHTML = 'Order <strong>' + esc(o.order_no) + '</strong> · ' + (o.collection ? 'self collection' : 'delivery') + ' on ' + esc(day);
   } catch (e) {}
 })();
 </script>

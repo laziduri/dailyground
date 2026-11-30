@@ -83,3 +83,5 @@ h1, h2 { font-family: "Anton", Impact, sans-serif; font-weight: 400; text-transf
   .ob-top h1 { font-size: 22px; }
   .ob-top .ob-btn { padding: 7px 12px; }
 }
+.oc-how { display: inline-block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; margin-bottom: 6px; color: var(--dim); }
+.oc-how.is-collect { color: #000; background: var(--ok); border-color: var(--ok); }

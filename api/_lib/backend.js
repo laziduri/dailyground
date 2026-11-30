@@ -90,8 +90,14 @@ const itemsTable = o => (o.items || []).map(l => `
   <tr><td style="padding:10px 0;border-bottom:1px solid #eee">${esc(l.qty)} × ${esc(l.name)}</td>
       <td style="padding:10px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">${money(l.price * l.qty)}</td></tr>`).join('');
 const itemsText = o => (o.items || []).map(l => `${l.qty} x ${l.name}  ${money(l.price * l.qty)}`).join('\n');
-const fullAddress = o => [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
+// Self-collection orders are saved with address "Self collection" (and postal 000000), so no database change is needed.
+const COLLECT = 'Self collection';
+const isCollect = o => o && o.address === COLLECT;
+const fullAddress = o => isCollect(o) ? COLLECT : [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
+const deliveryFee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
+const how = o => isCollect(o) ? 'Collection' : 'Delivery';
 const totals = o => `
+  ${deliveryFee(o) ? `<tr><td style="padding:10px 0">Delivery</td><td style="padding:10px 0;text-align:right">${money(deliveryFee(o))}</td></tr>` : ''}
   ${o.discount ? `<tr><td style="padding:10px 0">Promo</td><td style="padding:10px 0;text-align:right">−${money(o.discount)}</td></tr>` : ''}
   <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
 
@@ -113,24 +119,24 @@ const orderBlock = o => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;background:#f7f7f7">
     <tr><td style="padding:16px 18px">
       <strong>Order</strong> ${esc(orderRef(o))}<br>
-      <strong>Delivery</strong> ${esc(longDate(o.delivery_date))}<br>
-      <strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>
+      <strong>${how(o)}</strong> ${esc(longDate(o.delivery_date))}<br>
+      ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
       <strong>Mobile</strong> ${esc(o.phone)}
       ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
     </td></tr></table>`;
-const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\nDelivery ${longDate(o.delivery_date)}\nTo ${o.name}, ${fullAddress(o)}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
 
 const MAIL = {
   // to the customer, once payment arrives
   received: (o, site) => ({
     subject: `Order ${orderRef(o)} received — Daily Ground`,
-    html: layout(site, 'Thank you for your order', `Hi ${first(o)}, your payment went through and your order is in. We’ll email you when we start preparing it and again when it’s on its way.`, orderBlock(o)),
-    text: `Hi ${o.name}, thank you for your order. We'll email you when we start preparing it and when it's on its way.\n\n${orderText(o)}`,
+    html: layout(site, 'Thank you for your order', `Hi ${first(o)}, your payment went through and your order is in. We’ll email you when we start preparing it and again when it’s ${isCollect(o) ? 'ready for collection' : 'on its way'}.`, orderBlock(o)),
+    text: `Hi ${o.name}, thank you for your order. We'll email you when we start preparing it and when it's ${isCollect(o) ? 'ready for collection' : 'on its way'}.\n\n${orderText(o)}`,
   }),
   // to the boss, once payment arrives
   notify: (o, site) => ({
-    subject: `New order ${orderRef(o)} · ${money(o.total)} · ${longDate(o.delivery_date)}`,
+    subject: `New order ${orderRef(o)} · ${money(o.total)} · ${isCollect(o) ? 'collect' : 'deliver'} ${longDate(o.delivery_date)}`,
     html: layout(site, `New order ${esc(orderRef(o))}`, `${esc(o.name)} · ${esc(o.email)} · ${esc(o.phone)}<br><a href="${site}/orders.html" style="color:#111">Open the orders board</a>`, orderBlock(o)),
     text: `New order ${orderRef(o)} from ${o.name} (${o.email}, ${o.phone})\n\n${orderText(o)}\n\nOrders board: ${site}/orders.html`,
   }),
@@ -139,19 +145,27 @@ const MAIL = {
     html: layout(site, 'We’re preparing your order', `Hi ${first(o)}, our bakers have started on your order for ${esc(longDate(o.delivery_date))}.`, orderBlock(o)),
     text: `Hi ${o.name}, our bakers have started on your order for ${longDate(o.delivery_date)}.\n\n${orderText(o)}`,
   }),
-  out_for_delivery: (o, site) => ({
+  out_for_delivery: (o, site) => isCollect(o) ? {
+    subject: `Your order ${orderRef(o)} is ready for collection`,
+    html: layout(site, 'Ready for collection', `Hi ${first(o)}, your order is packed and ready for you to collect. Reply to this email or message us if you need the collection details again.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order is packed and ready for you to collect.\n\n${orderText(o)}`,
+  } : ({
     subject: `Your order ${orderRef(o)} is on its way`,
     html: layout(site, 'Your order is on its way', `Hi ${first(o)}, your order has left the kitchen and is on its way to ${esc(fullAddress(o))}.`, orderBlock(o)),
     text: `Hi ${o.name}, your order has left the kitchen and is on its way to ${fullAddress(o)}.\n\n${orderText(o)}`,
   }),
-  delivered: (o, site) => ({
+  delivered: (o, site) => isCollect(o) ? {
+    subject: `Collected: your order ${orderRef(o)}`,
+    html: layout(site, 'Thank you for collecting', `Hi ${first(o)}, your order has been collected. Thank you for choosing Daily Ground, and merry Christmas.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order has been collected. Thank you for choosing Daily Ground, and merry Christmas.\n\n${orderText(o)}`,
+  } : ({
     subject: `Delivered: your order ${orderRef(o)}`,
     html: layout(site, 'Your order has been delivered', `Hi ${first(o)}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.`, orderBlock(o)),
     text: `Hi ${o.name}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.\n\n${orderText(o)}`,
   }),
   delivered_notify: (o, site) => ({
-    subject: `Delivered: ${orderRef(o)} · ${o.name}`,
-    html: layout(site, `${esc(orderRef(o))} delivered`, `Marked as delivered${o.delivered_by ? ` by ${esc(o.delivered_by)}` : ''}.`, orderBlock(o)),
+    subject: `${isCollect(o) ? 'Collected' : 'Delivered'}: ${orderRef(o)} · ${o.name}`,
+    html: layout(site, `${esc(orderRef(o))} ${isCollect(o) ? 'collected' : 'delivered'}`, `Marked as ${isCollect(o) ? 'collected' : 'delivered'}${o.delivered_by ? ` by ${esc(o.delivered_by)}` : ''}.`, orderBlock(o)),
     text: `${orderRef(o)} was marked as delivered.\n\n${orderText(o)}`,
   }),
   cancelled: (o, site) => ({
@@ -188,7 +202,7 @@ async function settle(sessionId, site) {
       await db(`/orders?id=eq.${o.id}`, { method: 'PATCH', body: { emails: [...(o.emails || []), { kind: 'received', sent: a, at: new Date().toISOString() }, { kind: 'notify', sent: b, at: new Date().toISOString() }] } }).catch(() => {});
     }
   }
-  return (await db(`/orders?select=order_no,status,name,delivery_date,email&id=eq.${encodeURIComponent(id)}`))[0] || null;
+  return (await db(`/orders?select=order_no,status,name,delivery_date,email,address&id=eq.${encodeURIComponent(id)}`))[0] || null;
 }
 
-module.exports = { catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, MAIL, settle };
+module.exports = { COLLECT, catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, MAIL, settle };

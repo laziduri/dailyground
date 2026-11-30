@@ -1,10 +1,11 @@
-/* POST /api/checkout  { items: [{ id, qty }], customer: { name, phone, email, address, unit, postal, delivery_date, notes } }  →  { url }
+/* POST /api/checkout  { items: [{ id, qty }], customer: { fulfilment: 'delivery'|'collection', name, phone, email, address, unit, postal, delivery_date, notes } }  →  { url }
    Called by checkout.html. Prices come from products.json here, never from the browser. The order is saved as
    "unpaid" in Supabase, then the customer is sent to Stripe. It only becomes a real order ("new") when Stripe says
    it is paid (api/stripe-webhook.js, or api/confirm.js when the customer comes back to thanks.html).
    If Supabase is not set up yet, checkout still works and the customer's details travel in the Stripe payment. */
 const B = require('./_lib/backend');
 const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
+const DELIVERY_FEE = 2000;   // flat S$20 delivery (cents); self collection is free. Keep in step with checkout.js in the browser.
 const LEAD_DAYS = 2;   // earliest delivery: two days from today (Singapore time)
 const bad = (res, error) => res.status(400).json({ error });
 
@@ -15,7 +16,7 @@ module.exports = async (req, res) => {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   body = body || {};
-  if (body.company) return bad(res, 'Bad request.');   // hidden field only robots fill in
+  if (body.company) return bad(res, 'Something went wrong. Please refresh the page and try again.');   // hidden field only robots fill in
 
   const items = Array.isArray(body.items) ? body.items : [];
   if (!items.length || items.length > 50) return bad(res, 'Your bag is empty.');
@@ -36,15 +37,20 @@ module.exports = async (req, res) => {
   if (!cu.name) return bad(res, 'Please add your name.');
   if (cu.phone.replace(/\D/g, '').length < 8) return bad(res, 'Please add a mobile number we can reach you on.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cu.email)) return bad(res, 'Please add an email address for your receipt.');
-  if (cu.address.length < 3) return bad(res, 'Please add the delivery address.');
-  if (!/^\d{6}$/.test(cu.postal)) return bad(res, 'Please add a 6-digit postal code.');
+  const collect = c.fulfilment === 'collection';
+  if (collect) Object.assign(cu, { address: B.COLLECT, unit: null, postal: '000000' });   // how a collection order is stored
+  else {
+    if (cu.address.length < 3 || cu.address === B.COLLECT) return bad(res, 'Please add the delivery address.');
+    if (!/^\d{6}$/.test(cu.postal)) return bad(res, 'Please add a 6-digit postal code.');
+  }
   const earliest = B.addDays(B.sgToday(), LEAD_DAYS);
   if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(Date.parse(cu.delivery_date)) || cu.delivery_date < earliest || cu.delivery_date > B.addDays(B.sgToday(), 120)) {
-    return bad(res, 'Please choose a delivery date from ' + earliest + '.');
+    return bad(res, `Please choose a ${collect ? 'collection' : 'delivery'} date from ${earliest}.`);
   }
 
   const site = B.siteOf(req);
   const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
+  const fee = collect ? 0 : DELIVERY_FEE;
 
   // save the order first (unpaid), so the payment can point at it
   let order = null;
@@ -52,7 +58,7 @@ module.exports = async (req, res) => {
     try {
       order = (await B.db('/orders', {
         method: 'POST', prefer: 'return=representation',
-        body: { ...cu, status: 'unpaid', subtotal, total: subtotal, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
+        body: { ...cu, status: 'unpaid', subtotal, total: subtotal + fee, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
       }))[0];
     } catch (e) {
       console.error('could not save order', e.message);
@@ -70,9 +76,16 @@ module.exports = async (req, res) => {
     'payment_intent_data[description]': order ? `Daily Ground order DG-${order.order_no}` : 'Daily Ground order',
   });
   const meta = order ? { order_id: order.id, order_no: `DG-${order.order_no}` }
-    : { name: cu.name, phone: cu.phone, address: [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };
+    : { name: cu.name, phone: cu.phone, address: collect ? B.COLLECT : [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };
   for (const [k, v] of Object.entries(meta)) { form.set(`metadata[${k}]`, v); form.set(`payment_intent_data[metadata][${k}]`, v); }
   if (order) form.set('client_reference_id', order.id);
+  // the delivery fee goes in as Stripe "shipping", so promo codes never discount it
+  if (fee) {
+    form.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount');
+    form.set('shipping_options[0][shipping_rate_data][display_name]', 'Delivery');
+    form.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', String(fee));
+    form.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', B.catalogue.currency);
+  }
 
   // Each bake is a real product in Stripe (id "dg-<product id>"), so coupons limited to
   // "specific products" (e.g. cakes only) can match them. If a product can't be made, that line falls back to a one-off name.
