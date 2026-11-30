@@ -1,0 +1,85 @@
+/* Orders board (staff only) */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --line: rgba(255, 255, 255, .14); --dim: rgba(255, 255, 255, .6); --card: #0d0d0d; --warn: #e8a27c; --ok: #9ed6a5; }
+body { background: #000; color: #fff; font-family: "Jost", system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.45; min-height: 100vh; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+a { color: inherit; }
+h1, h2 { font-family: "Anton", Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+[hidden] { display: none !important; }
+
+.ob-btn { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13px; letter-spacing: .08em; white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+.ob-btn:hover { border-color: #fff; }
+.ob-btn-solid { background: #fff; color: #000; border-color: #fff; font-weight: 500; }
+.ob-btn-solid:hover { background: #ddd; }
+.ob-btn:disabled { opacity: .45; cursor: wait; }
+
+/* sign in */
+.ob-login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.ob-login-box { width: min(380px, 100%); display: grid; gap: 14px; text-align: center; }
+.ob-login-box img { width: 74px; height: auto; margin: 0 auto 6px; }
+.ob-login-box h1 { font-size: 46px; margin-bottom: 8px; }
+.ob-login-box label { text-align: left; display: grid; gap: 6px; }
+.ob-login-box span { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.ob-login-box input { width: 100%; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 6px; padding: 13px 14px; font-size: 16px; }
+.ob-login-box input:focus { outline: none; border-color: #fff; }
+.ob-login-box .ob-btn { padding: 14px; font-size: 14px; }
+.ob-err { color: var(--warn); min-height: 1.2em; font-size: 14px; }
+
+/* board */
+.ob-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: rgba(0, 0, 0, .92); border-bottom: 1px solid var(--line); }
+.ob-top img { width: 40px; height: auto; }
+.ob-top h1 { font-size: 26px; }
+.ob-top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.ob-who { font-size: 13px; color: var(--dim); margin-right: 6px; }
+.ob-tabs { display: none; }
+.ob-cols { display: grid; grid-template-columns: repeat(4, minmax(260px, 1fr)); gap: 14px; padding: 16px; align-items: start; }
+.ob-col h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; padding: 4px 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.ob-col h2 span { font-family: "Jost", sans-serif; font-size: 14px; color: var(--dim); }
+.ob-empty { color: var(--dim); font-size: 14px; padding: 8px 4px; }
+.ob-more { width: 100%; text-align: left; font-size: 13px; color: var(--dim); padding: 10px 4px; letter-spacing: .06em; }
+
+.oc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 12px; margin-bottom: 12px; }
+.oc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.oc-ref { font-family: "Anton", sans-serif; font-size: 20px; letter-spacing: .03em; }
+.oc-date { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-align: right; }
+.oc-date.is-today { color: var(--warn); }
+.oc-date.is-soon { color: #f3d08a; }
+.oc-name { font-size: 17px; font-weight: 400; }
+.oc-items { list-style: none; margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; }
+.oc-items li { display: flex; justify-content: space-between; gap: 10px; }
+.oc-total { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+.oc-total strong { font-weight: 500; }
+.oc-info { font-size: 14px; color: rgba(255, 255, 255, .82); display: grid; gap: 3px; margin-bottom: 8px; word-break: break-word; }
+.oc-info a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
+.oc-notes { font-size: 14px; background: rgba(243, 208, 138, .1); border-left: 2px solid #f3d08a; padding: 6px 10px; margin-bottom: 8px; }
+.oc-staff { width: 100%; background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 7px 9px; font-size: 13px; resize: vertical; min-height: 36px; margin-bottom: 10px; }
+.oc-staff:focus { outline: none; border-color: #fff; border-style: solid; }
+.oc-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.oc-act .ob-btn-solid { flex: 1; }
+.oc-mail { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); width: 100%; }
+.oc-mail input { width: 16px; height: 16px; accent-color: #fff; }
+.oc-sub { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; }
+.oc-sub button { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.oc-sub button:hover { color: #fff; }
+.oc-log { font-size: 12px; color: var(--dim); margin-top: 8px; }
+.oc-log .bad { color: var(--warn); }
+
+.ob-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 30px); opacity: 0; background: #fff; color: #000; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; transition: opacity .25s, transform .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+.ob-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.ob-toast.is-bad { background: var(--warn); }
+
+/* phones and small tablets: one column at a time, picked with tabs */
+@media (max-width: 1100px) {
+  .ob-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 16px 0; scrollbar-width: none; position: sticky; top: 65px; z-index: 4; background: #000; }
+  .ob-tabs button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+  .ob-tabs button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+  .ob-cols { grid-template-columns: minmax(0, 1fr); }
+  .ob-col:not(.is-shown) { display: none; }
+  .ob-col h2 { display: none; }
+}
+@media (max-width: 560px) {
+  .ob-who { display: none; }
+  .ob-top h1 { font-size: 22px; }
+  .ob-top .ob-btn { padding: 7px 12px; }
+}

@@ -1,82 +1,110 @@
-/* POST /api/checkout  { items: [{ id, qty }] }  →  { url }
-   Serverless function (Vercel). Prices are looked up here from products.json, never taken from the browser.
-   Needs one environment variable set in the hosting dashboard by the account owner:
-     STRIPE_SECRET_KEY = a Stripe *restricted* key with "Checkout Sessions: Write"
-   Optional: SITE_URL = https://the-live-domain (used for the return pages). */
-const catalogue = require('../products.json');
-const byId = Object.fromEntries(catalogue.products.map(p => [p.id, p]));
+/* POST /api/checkout  { items: [{ id, qty }], customer: { name, phone, email, address, unit, postal, delivery_date, notes } }  →  { url }
+   Called by checkout.html. Prices come from products.json here, never from the browser. The order is saved as
+   "unpaid" in Supabase, then the customer is sent to Stripe. It only becomes a real order ("new") when Stripe says
+   it is paid (api/stripe-webhook.js, or api/confirm.js when the customer comes back to thanks.html).
+   If Supabase is not set up yet, checkout still works and the customer's details travel in the Stripe payment. */
+const B = require('./_lib/backend');
+const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
+const LEAD_DAYS = 2;   // earliest delivery: two days from today (Singapore time)
+const bad = (res, error) => res.status(400).json({ error });
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed.' }); }
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return res.status(503).json({ error: 'Online payments are not switched on yet.' });
+  if (!B.STRIPE) return res.status(503).json({ error: 'Online payments are not switched on yet.' });
 
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
-  const items = Array.isArray(body && body.items) ? body.items : [];
-  if (!items.length || items.length > 50) return res.status(400).json({ error: 'Your bag is empty.' });
+  body = body || {};
+  if (body.company) return bad(res, 'Bad request.');   // hidden field only robots fill in
 
-  const site = (process.env.SITE_URL || `https://${req.headers.host}`).replace(/\/$/, '');
-  const form = new URLSearchParams({
-    mode: 'payment',
-    success_url: `${site}/thanks.html?order={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${site}/#shop`,
-    'shipping_address_collection[allowed_countries][0]': 'SG',
-    'phone_number_collection[enabled]': 'true',
-    'billing_address_collection': 'auto',
-    'allow_promotion_codes': 'true',   // lets customers enter codes created in Stripe (e.g. FEASTBOX)
-  });
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (!items.length || items.length > 50) return bad(res, 'Your bag is empty.');
   const lines = [];
   for (const it of items) {
     const p = byId[it && it.id];
     const qty = Number(it && it.qty);
-    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 50) return res.status(400).json({ error: 'Something in your bag is no longer available. Please refresh the shop.' });
+    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 50) return bad(res, 'Something in your bag is no longer available. Please refresh the shop.');
     lines.push({ p, qty });
   }
 
+  const c = body.customer || {};
+  const s = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const cu = {
+    name: s(c.name, 120), phone: s(c.phone, 40), email: s(c.email, 200), address: s(c.address, 300),
+    unit: s(c.unit, 40) || null, postal: s(c.postal, 6), delivery_date: s(c.delivery_date, 10), notes: s(c.notes, 1000) || null,
+  };
+  if (!cu.name) return bad(res, 'Please add your name.');
+  if (cu.phone.replace(/\D/g, '').length < 8) return bad(res, 'Please add a mobile number we can reach you on.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cu.email)) return bad(res, 'Please add an email address for your receipt.');
+  if (cu.address.length < 3) return bad(res, 'Please add the delivery address.');
+  if (!/^\d{6}$/.test(cu.postal)) return bad(res, 'Please add a 6-digit postal code.');
+  const earliest = B.addDays(B.sgToday(), LEAD_DAYS);
+  if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(Date.parse(cu.delivery_date)) || cu.delivery_date < earliest || cu.delivery_date > B.addDays(B.sgToday(), 120)) {
+    return bad(res, 'Please choose a delivery date from ' + earliest + '.');
+  }
+
+  const site = B.siteOf(req);
+  const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
+
+  // save the order first (unpaid), so the payment can point at it
+  let order = null;
+  if (B.dbReady()) {
+    try {
+      order = (await B.db('/orders', {
+        method: 'POST', prefer: 'return=representation',
+        body: { ...cu, status: 'unpaid', subtotal, total: subtotal, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
+      }))[0];
+    } catch (e) {
+      console.error('could not save order', e.message);
+      return res.status(500).json({ error: /too many/i.test(e.message) ? e.message : 'We could not take your order just now. Please try again.' });
+    }
+  }
+
+  const form = new URLSearchParams({
+    mode: 'payment',
+    success_url: `${site}/thanks.html?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site}/checkout.html`,
+    customer_email: cu.email,
+    allow_promotion_codes: 'true',   // customers can enter codes created in Stripe (e.g. FEASTBOX)
+    expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),   // an unpaid order is dropped after half an hour
+    'payment_intent_data[description]': order ? `Daily Ground order DG-${order.order_no}` : 'Daily Ground order',
+  });
+  const meta = order ? { order_id: order.id, order_no: `DG-${order.order_no}` }
+    : { name: cu.name, phone: cu.phone, address: [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };
+  for (const [k, v] of Object.entries(meta)) { form.set(`metadata[${k}]`, v); form.set(`payment_intent_data[metadata][${k}]`, v); }
+  if (order) form.set('client_reference_id', order.id);
+
   // Each bake is a real product in Stripe (id "dg-<product id>"), so coupons limited to
   // "specific products" (e.g. cakes only) can match them. If a product can't be made, that line falls back to a one-off name.
-  const made = await Promise.all(lines.map(({ p }) => ensureProduct(key, p, site)));
+  const made = await Promise.all(lines.map(({ p }) => ensureProduct(p, site)));
   lines.forEach(({ p, qty }, i) => {
     const L = `line_items[${i}]`;
     form.set(`${L}[quantity]`, String(qty));
-    form.set(`${L}[price_data][currency]`, catalogue.currency);
+    form.set(`${L}[price_data][currency]`, B.catalogue.currency);
     form.set(`${L}[price_data][unit_amount]`, String(p.price));
     if (made[i]) { form.set(`${L}[price_data][product]`, made[i]); return; }
     form.set(`${L}[price_data][product_data][name]`, p.name);
     form.set(`${L}[price_data][product_data][description]`, p.desc);
     form.set(`${L}[price_data][product_data][images][0]`, `${site}/${p.img}`);
-    form.set(`${L}[price_data][product_data][metadata][product_id]`, p.id);
   });
 
-  try {
-    const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form,
-    });
-    const data = await r.json();
-    if (!r.ok) { console.error('Stripe error', data.error && data.error.message); return res.status(502).json({ error: 'Checkout could not be opened. Please try again.' }); }
-    return res.status(200).json({ url: data.url });
-  } catch (err) {
-    console.error('Stripe request failed', err);
+  const r = await B.stripe('checkout/sessions', form).catch(e => ({ ok: false, data: { error: { message: e.message } } }));
+  if (!r.ok || !r.data.url) {
+    console.error('Stripe error', r.data.error && r.data.error.message);
+    if (order) await B.db(`/orders?id=eq.${order.id}&status=eq.unpaid`, { method: 'DELETE' }).catch(() => {});
     return res.status(502).json({ error: 'Checkout could not be opened. Please try again.' });
   }
+  if (order) await B.db(`/orders?id=eq.${order.id}`, { method: 'PATCH', body: { stripe_session: r.data.id } }).catch(e => console.error('could not save session id', e.message));
+  return res.status(200).json({ url: r.data.url });
 };
 
 // Creates the Stripe product the first time it is bought, then reuses it. Returns its id, or null if Stripe refused.
-async function ensureProduct(key, p, site) {
+async function ensureProduct(p, site) {
   const id = `dg-${p.id}`;
-  const api = (path, body) => fetch(`https://api.stripe.com/v1/${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  }).then(async r => ({ ok: r.ok, data: await r.json().catch(() => ({})) }));
   try {
-    const got = await api(`products/${encodeURIComponent(id)}`);
-    if (got.ok && got.data.active !== false) return id;
-    if (got.ok) return null;   // archived in the dashboard: leave it alone
-    const made = await api('products', new URLSearchParams({
+    const got = await B.stripe(`products/${encodeURIComponent(id)}`);
+    if (got.ok) return got.data.active !== false ? id : null;   // archived in the dashboard: leave it alone
+    const made = await B.stripe('products', new URLSearchParams({
       id, name: p.name, description: p.desc, 'images[0]': `${site}/${p.img}`, 'metadata[product_id]': p.id,
     }));
     if (made.ok || (made.data.error && made.data.error.code === 'resource_already_exists')) return id;

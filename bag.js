@@ -49,6 +49,7 @@ window.FSG = (() => {
       </li>`).join('') : '<li class="cart-empty">Your bag is empty.</li>';
     total.textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0));
     go.disabled = !ls.length;
+    document.dispatchEvent(new CustomEvent('fsg:bag', { detail: ls }));
   };
   const setQty = (id, q) => { if (q > 0) cart[id] = Math.min(q, 50); else delete cart[id]; save(); paint(); };
   const add = (id, qty = 1) => {
@@ -68,21 +69,8 @@ window.FSG = (() => {
     setQty(id, b.dataset.d === 'x' ? 0 : (cart[id] || 0) + +b.dataset.d);
   });
 
-  go.addEventListener('click', async () => {
-    go.disabled = true; go.textContent = 'Opening checkout…'; msg.textContent = '';
-    try {
-      const r = await fetch('/api/checkout', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: lines().map(l => ({ id: l.id, qty: l.qty })) }),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data.url) throw new Error(data.error || 'Checkout is not available yet.');
-      location.href = data.url;   // Stripe's secure checkout page
-    } catch (err) {
-      msg.textContent = err.message === 'Failed to fetch' ? 'Could not reach checkout. Please try again.' : err.message;
-      go.disabled = false; go.textContent = 'Checkout';
-    }
-  });
+  // the checkout page takes name, number, email and address, then sends the customer to Stripe
+  go.addEventListener('click', () => { if (lines().length) location.href = 'checkout.html'; });
 
   const catalogue = fetch('products.json').then(r => r.json()).then(d => {
     byId = Object.fromEntries(d.products.map(p => [p.id, p]));
@@ -125,5 +113,5 @@ window.FSG = (() => {
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(turn); } }, { passive: true });
   }
 
-  return { catalogue, add, open, money, esc, card };
+  return { catalogue, add, open, money, esc, card, lines, setQty };
 })();

@@ -1,0 +1,194 @@
+/* Shared server code for the order system. Files in api/_lib are not web addresses (Vercel skips folders starting with _).
+
+   Environment variables (Vercel > Settings > Environment Variables, never in the repo):
+     STRIPE_SECRET_KEY         Stripe secret key, or a restricted key with Checkout Sessions: Write and Products: Write
+     SUPABASE_URL              https://xxxx.supabase.co           (the Vercel–Supabase link adds this one)
+     SUPABASE_SECRET_KEY       sb_secret_...  (or SUPABASE_SERVICE_ROLE_KEY, which the Vercel–Supabase link adds)
+     SUPABASE_PUBLISHABLE_KEY  sb_publishable_... (or SUPABASE_ANON_KEY): used only to sign staff in
+     RESEND_API_KEY            re_...  from resend.com, after dailyground.co is verified there
+   Optional:
+     MAIL_FROM     default  Daily Ground <orders@dailyground.co>
+     NOTIFY_EMAIL  default  hello@dailyground.co   (new orders and deliveries are reported here)
+     REPLY_TO      default  hello@dailyground.co   (where a customer's reply goes)
+     SITE_URL      default  the address the request came in on */
+const catalogue = require('../../products.json');
+
+const env = (...names) => { for (const n of names) if (process.env[n]) return process.env[n]; return ''; };
+const STRIPE = env('STRIPE_SECRET_KEY');
+const SB_URL = env('SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL').replace(/\/+$/, '');
+const SB_SECRET = env('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY');
+const SB_PUBLIC = env('SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY');
+const RESEND = env('RESEND_API_KEY');
+const FROM = env('MAIL_FROM') || 'Daily Ground <orders@dailyground.co>';
+const NOTIFY = env('NOTIFY_EMAIL') || 'hello@dailyground.co';
+const REPLY = env('REPLY_TO') || 'hello@dailyground.co';
+const dbReady = () => !!(SB_URL && SB_SECRET);
+
+const siteOf = req => (env('SITE_URL') || `https://${req.headers.host}`).replace(/\/$/, '');
+const money = c => `S$${(c / 100).toFixed(2)}`;
+const orderRef = o => `DG-${o.order_no}`;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const sgToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+
+/* ── Supabase (the backend's own key: skips the table rules, so it only ever runs here) ── */
+async function db(path, { method = 'GET', body, prefer } = {}) {
+  const headers = { apikey: SB_SECRET, Authorization: `Bearer ${SB_SECRET}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (prefer) headers.Prefer = prefer;
+  const r = await fetch(`${SB_URL}/rest/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!r.ok) throw new Error((data && (data.message || data.error)) || `Database error ${r.status}`);
+  return data;
+}
+async function auth(path, { body, token } = {}) {
+  const key = SB_PUBLIC || SB_SECRET;
+  const r = await fetch(`${SB_URL}/auth/v1${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { apikey: key, Authorization: `Bearer ${token || key}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { ok: r.ok, data: await r.json().catch(() => ({})) };
+}
+// the signed-in account behind this access token, if it is listed in public.admins
+async function adminFrom(token) {
+  if (!token || !dbReady()) return null;
+  const u = await auth('/user', { token });
+  if (!u.ok || !u.data.id) return null;
+  const rows = await db(`/admins?select=user_id&user_id=eq.${encodeURIComponent(u.data.id)}`);
+  return rows.length ? { id: u.data.id, email: u.data.email } : null;
+}
+
+/* ── Stripe ── */
+async function stripe(path, form) {
+  const r = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: form ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${STRIPE}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form,
+  });
+  return { ok: r.ok, data: await r.json().catch(() => ({})) };
+}
+
+/* ── Email (Resend). A failed email never undoes an order: it is logged and the call answers false. ── */
+async function send(to, mail) {
+  if (!RESEND) { console.warn('email skipped (no RESEND_API_KEY):', mail.subject); return false; }
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: FROM, to: [to], reply_to: REPLY, subject: mail.subject, html: mail.html, text: mail.text }),
+    });
+    if (!r.ok) { console.error('Resend refused', r.status, (await r.text()).slice(0, 300)); return false; }
+    return true;
+  } catch (e) { console.error('Resend request failed', e); return false; }
+}
+
+/* ── Email wording ── */
+const itemsTable = o => (o.items || []).map(l => `
+  <tr><td style="padding:10px 0;border-bottom:1px solid #eee">${esc(l.qty)} × ${esc(l.name)}</td>
+      <td style="padding:10px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">${money(l.price * l.qty)}</td></tr>`).join('');
+const itemsText = o => (o.items || []).map(l => `${l.qty} x ${l.name}  ${money(l.price * l.qty)}`).join('\n');
+const fullAddress = o => [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
+const totals = o => `
+  ${o.discount ? `<tr><td style="padding:10px 0">Promo</td><td style="padding:10px 0;text-align:right">−${money(o.discount)}</td></tr>` : ''}
+  <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
+
+function layout(site, heading, intro, body) {
+  return `<!doctype html><html><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff">
+  <tr><td style="background:#000;padding:28px;text-align:center"><img src="${site}/assets/xmas/logo-dg-white.webp" width="72" alt="Daily Ground" style="display:inline-block;width:72px;height:auto"></td></tr>
+  <tr><td style="padding:34px 30px 8px">
+    <h1 style="margin:0 0 14px;font-family:Impact,'Arial Narrow Bold',sans-serif;font-weight:normal;font-size:34px;line-height:1.05;text-transform:uppercase;letter-spacing:.5px">${heading}</h1>
+    <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#444">${intro}</p>
+    ${body}
+  </td></tr>
+  <tr><td style="padding:24px 30px 30px;font-size:12px;line-height:1.6;color:#888">Daily Ground · Questions? Reply to this email or write to ${esc(REPLY)}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+const orderBlock = o => `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin-bottom:22px">${itemsTable(o)}${totals(o)}</table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;background:#f7f7f7">
+    <tr><td style="padding:16px 18px">
+      <strong>Order</strong> ${esc(orderRef(o))}<br>
+      <strong>Delivery</strong> ${esc(longDate(o.delivery_date))}<br>
+      <strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>
+      <strong>Mobile</strong> ${esc(o.phone)}
+      ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
+    </td></tr></table>`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\nDelivery ${longDate(o.delivery_date)}\nTo ${o.name}, ${fullAddress(o)}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const first = o => esc(String(o.name).split(' ')[0]);
+
+const MAIL = {
+  // to the customer, once payment arrives
+  received: (o, site) => ({
+    subject: `Order ${orderRef(o)} received — Daily Ground`,
+    html: layout(site, 'Thank you for your order', `Hi ${first(o)}, your payment went through and your order is in. We’ll email you when we start preparing it and again when it’s on its way.`, orderBlock(o)),
+    text: `Hi ${o.name}, thank you for your order. We'll email you when we start preparing it and when it's on its way.\n\n${orderText(o)}`,
+  }),
+  // to the boss, once payment arrives
+  notify: (o, site) => ({
+    subject: `New order ${orderRef(o)} · ${money(o.total)} · ${longDate(o.delivery_date)}`,
+    html: layout(site, `New order ${esc(orderRef(o))}`, `${esc(o.name)} · ${esc(o.email)} · ${esc(o.phone)}<br><a href="${site}/orders.html" style="color:#111">Open the orders board</a>`, orderBlock(o)),
+    text: `New order ${orderRef(o)} from ${o.name} (${o.email}, ${o.phone})\n\n${orderText(o)}\n\nOrders board: ${site}/orders.html`,
+  }),
+  preparing: (o, site) => ({
+    subject: `We’re preparing your order ${orderRef(o)}`,
+    html: layout(site, 'We’re preparing your order', `Hi ${first(o)}, our bakers have started on your order for ${esc(longDate(o.delivery_date))}.`, orderBlock(o)),
+    text: `Hi ${o.name}, our bakers have started on your order for ${longDate(o.delivery_date)}.\n\n${orderText(o)}`,
+  }),
+  out_for_delivery: (o, site) => ({
+    subject: `Your order ${orderRef(o)} is on its way`,
+    html: layout(site, 'Your order is on its way', `Hi ${first(o)}, your order has left the kitchen and is on its way to ${esc(fullAddress(o))}.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order has left the kitchen and is on its way to ${fullAddress(o)}.\n\n${orderText(o)}`,
+  }),
+  delivered: (o, site) => ({
+    subject: `Delivered: your order ${orderRef(o)}`,
+    html: layout(site, 'Your order has been delivered', `Hi ${first(o)}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.\n\n${orderText(o)}`,
+  }),
+  delivered_notify: (o, site) => ({
+    subject: `Delivered: ${orderRef(o)} · ${o.name}`,
+    html: layout(site, `${esc(orderRef(o))} delivered`, `Marked as delivered${o.delivered_by ? ` by ${esc(o.delivered_by)}` : ''}.`, orderBlock(o)),
+    text: `${orderRef(o)} was marked as delivered.\n\n${orderText(o)}`,
+  }),
+  cancelled: (o, site) => ({
+    subject: `Your order ${orderRef(o)} has been cancelled`,
+    html: layout(site, 'Your order has been cancelled', `Hi ${first(o)}, your order has been cancelled. If you paid, the refund goes back to your card. Reply to this email if you have any questions.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order ${orderRef(o)} has been cancelled. If you paid, the refund goes back to your card.\n\n${orderText(o)}`,
+  }),
+};
+
+/* ── A Checkout Session has been paid: the order becomes "new" and both emails go out, exactly once.
+      The session is always read back from Stripe, so a made-up message cannot mark anything paid. ── */
+async function settle(sessionId, site) {
+  if (!/^cs_[A-Za-z0-9_]+$/.test(String(sessionId || ''))) return null;
+  const s = await stripe(`checkout/sessions/${encodeURIComponent(sessionId)}`);
+  if (!s.ok) return null;
+  const id = s.data.metadata && s.data.metadata.order_id;
+  if (!id || !dbReady()) return null;
+  if (s.data.status === 'expired') {   // never paid: drop it
+    await db(`/orders?id=eq.${encodeURIComponent(id)}&status=eq.unpaid`, { method: 'DELETE' }).catch(() => {});
+    return null;
+  }
+  if (s.data.payment_status === 'paid') {
+    const done = await db(`/orders?id=eq.${encodeURIComponent(id)}&status=eq.unpaid`, {
+      method: 'PATCH', prefer: 'return=representation',
+      body: {
+        status: 'new', paid_at: new Date().toISOString(), total: s.data.amount_total,
+        discount: (s.data.total_details && s.data.total_details.amount_discount) || 0,
+        payment_intent: s.data.payment_intent || null,
+      },
+    });
+    if (done[0]) {   // only the first caller gets the row back, so the emails cannot go twice
+      const o = done[0];
+      const [a, b] = await Promise.all([send(o.email, MAIL.received(o, site)), send(NOTIFY, MAIL.notify(o, site))]);
+      await db(`/orders?id=eq.${o.id}`, { method: 'PATCH', body: { emails: [...(o.emails || []), { kind: 'received', sent: a, at: new Date().toISOString() }, { kind: 'notify', sent: b, at: new Date().toISOString() }] } }).catch(() => {});
+    }
+  }
+  return (await db(`/orders?select=order_no,status,name,delivery_date,email&id=eq.${encodeURIComponent(id)}`))[0] || null;
+}
+
+module.exports = { catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, MAIL, settle };

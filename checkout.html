@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — Daily Ground</title>
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="christmas.css">
+</head>
+<body class="shop-page xmas-page">
+
+<header class="site-header is-scrolled xd-header">
+  <a class="xd-logo" href="./" aria-label="Daily Ground — Christmas specials">
+    <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
+  </a>
+  <nav class="xd-nav" aria-label="Main">
+    <a href="./#shop">Shop</a>
+  </nav>
+  <button class="bag" id="bag" aria-label="Shopping bag, 0 items">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+    <span id="bagCount">0</span>
+  </button>
+</header>
+
+<main class="co">
+  <a class="text-link pd-back" href="./#shop"><span class="arrow" aria-hidden="true"></span> Keep shopping</a>
+  <h1 class="co-title">Checkout</h1>
+
+  <div class="co-grid">
+    <form class="co-form" id="coForm" novalidate>
+      <fieldset>
+        <legend>Your details</legend>
+        <label class="co-field"><span>Full name</span><input name="name" autocomplete="name" required maxlength="120"></label>
+        <div class="co-two">
+          <label class="co-field"><span>Mobile number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder="+65"></label>
+          <label class="co-field"><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Delivery</legend>
+        <label class="co-field"><span>Address</span><input name="address" autocomplete="street-address" required maxlength="300" placeholder="Block / street"></label>
+        <div class="co-two">
+          <label class="co-field"><span>Unit <i>(optional)</i></span><input name="unit" autocomplete="address-line2" maxlength="40" placeholder="#01-23"></label>
+          <label class="co-field"><span>Postal code</span><input name="postal" autocomplete="postal-code" inputmode="numeric" required pattern="\d{6}" maxlength="6"></label>
+        </div>
+        <label class="co-field"><span>Delivery date</span><input name="delivery_date" type="date" required id="coDate"></label>
+        <p class="co-hint" id="coDateHint"></p>
+        <label class="co-field"><span>Notes <i>(optional)</i></span><textarea name="notes" rows="3" maxlength="1000" placeholder="Gate code, a message for the card, best time to call…"></textarea></label>
+      </fieldset>
+
+      <input class="co-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="co-msg" id="coMsg" role="alert"></p>
+      <button class="btn btn-solid co-pay" id="coPay" type="submit" disabled>Continue to payment</button>
+      <p class="co-fine">You’ll pay securely on Stripe’s page, where you can also enter a promo code. We email your receipt, then again when your order is being prepared and when it’s on its way.</p>
+    </form>
+
+    <aside class="co-sum" aria-labelledby="coSumTitle">
+      <h2 id="coSumTitle">Your order</h2>
+      <ul class="co-lines" id="coLines"><li class="cart-empty">Loading…</li></ul>
+      <p class="co-row co-total"><span>Total</span><strong id="coTotal">S$0.00</strong></p>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer xd-footer">
+  <img src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866" loading="lazy">
+  <p class="fine">© <span id="year">2026</span> Daily Ground · Christmas tarts and logs by Two Bakers</p>
+</footer>
+
+<script src="bag.js"></script>
+<script src="snow.js"></script>
+<script src="checkout.js"></script>
+</body>
+</html>
