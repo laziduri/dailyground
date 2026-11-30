@@ -39,6 +39,7 @@
 
     const f = by['xmas-feast-box'];
     $('#heroFeast').innerHTML = `
+      <img class="xh-brand xh-brand-dg" src="assets/xmas/logo-dg-white.webp" alt="Daily Ground" width="900" height="866">
       <p class="xh-eye">Daily Ground, ${esc(f.serves.toLowerCase())}</p>
       <h2 class="xh-title">Christmas<br>Feast Box</h2>
       <ul class="xh-items">
@@ -63,7 +64,7 @@
   const startHero = () => ready.then(() => go(0));
 
   /* ───────── preloader ───────── */
-  const xl = $('#xl'), fromProduct = /product\.html/.test(document.referrer);
+  const xl = $('#xl'), fromProduct = /\/product(\.html)?(\?|$)/.test(document.referrer);
   if (!xl || reduced || fromProduct) { if (xl) xl.remove(); startHero(); }
   else {
     document.body.classList.add('is-loading');

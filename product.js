@@ -14,7 +14,7 @@
       return;
     }
     const xmas = p.id.startsWith('xmas-');
-    document.title = `${p.name} — Daily Ground`;
+    document.title = `${p.name} — ${p.brand || 'Food Scientist Group'}`;
 
     // what to show: a 360° video first (logs), then photos
     const media = [];
