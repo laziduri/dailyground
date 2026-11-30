@@ -12,9 +12,17 @@ const FIELDS = 'id,order_no,created_at,status,name,phone,email,address,unit,post
 
 async function signIn(res, grant, body) {
   const r = await B.auth(`/token?grant_type=${grant}`, { body });
-  if (!r.ok || !r.data.access_token) return res.status(401).json({ error: grant === 'password' ? 'Wrong email or password.' : 'Please sign in again.' });
+  if (!r.ok || !r.data.access_token) {
+    const code = r.data.error_code || r.data.code || r.data.error || '', msg = r.data.msg || r.data.message || r.data.error_description || '';
+    console.error('staff sign-in refused', r.status || '', code, msg);
+    if (grant !== 'password') return res.status(401).json({ error: 'Please sign in again.' });
+    if (/email_not_confirmed/i.test(code + msg)) return res.status(401).json({ error: 'This login is not confirmed yet. In Supabase > Authentication > Users, confirm the user (or recreate it with "Auto Confirm User" ticked).' });
+    if (/api key|apikey|no_authorization|invalid_api/i.test(code + msg)) return res.status(503).json({ error: 'The website cannot reach Supabase sign-in: check SUPABASE_PUBLISHABLE_KEY in Vercel.' });
+    if (/disabled|signups not allowed|provider/i.test(code + msg)) return res.status(401).json({ error: 'Email sign-in is switched off in Supabase > Authentication > Sign In / Providers > Email.' });
+    return res.status(401).json({ error: 'Wrong email or password.' });
+  }
   const who = await B.adminFrom(r.data.access_token);
-  if (!who) return res.status(403).json({ error: 'This account is not set up to see orders.' });
+  if (!who) return res.status(403).json({ error: 'Signed in, but this login is not in the admins table yet. Run the "insert into public.admins" query in Supabase.' });
   return res.status(200).json({ access_token: r.data.access_token, refresh_token: r.data.refresh_token, email: who.email });
 }
 
