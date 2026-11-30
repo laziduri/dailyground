@@ -4,9 +4,12 @@
      list                             → { orders }
      move    { id, status, email }    → { order, emailed }   moves an order to another column; email: tell the customer
      note    { id, staff_notes }      → { order }
+     resend  { id, kind }             → { order, emailed, error }   sends one of the customer's emails again
+     mailstatus { id }                → { status }   where each email got to, from Resend
    Every action but login and refresh needs  Authorization: Bearer <access_token>. */
 const B = require('./_lib/backend');
 const NEXT = ['new', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
+const CUSTOMER_MAILS = ['received', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const STAMP = { preparing: 'preparing_at', out_for_delivery: 'out_for_delivery_at', delivered: 'delivered_at' };
 const FIELDS = 'id,order_no,created_at,status,name,phone,email,address,unit,postal,delivery_date,notes,items,subtotal,discount,total,payment_intent,paid_at,preparing_at,out_for_delivery_at,delivered_at,staff_notes,emails';
 
@@ -65,16 +68,36 @@ module.exports = async (req, res) => {
       const site = B.siteOf(req), sent = [];
       let emailed = false;
       if (b.email && B.MAIL[b.status]) {
-        emailed = await B.send(o.email, B.MAIL[b.status](o, site));
-        sent.push({ kind: b.status, sent: emailed, by: who.email, at: new Date().toISOString() });
+        const r = await B.send(o.email, B.MAIL[b.status](o, site));
+        emailed = r.ok;
+        sent.push(B.logged(b.status, o.email, r, who.email));
       }
       if (b.status === 'delivered') {   // the boss always hears about a delivery
-        const ok = await B.send(B.NOTIFY, B.MAIL.delivered_notify({ ...o, delivered_by: who.email }, site));
-        sent.push({ kind: 'delivered_notify', sent: ok, by: who.email, at: new Date().toISOString() });
+        const r = await B.send(B.NOTIFY, B.MAIL.delivered_notify({ ...o, delivered_by: who.email }, site));
+        sent.push(B.logged('delivered_notify', B.NOTIFY, r, who.email));
       }
       let order = o;
       if (sent.length) order = (await B.db(`/orders?id=eq.${id}&select=${FIELDS}`, { method: 'PATCH', prefer: 'return=representation', body: { emails: [...(o.emails || []), ...sent] } }))[0] || o;
       return res.status(200).json({ order, emailed });
+    }
+
+    // send one of the customer's emails again (the receipt, or the one for a step the order has reached)
+    if (b.action === 'resend') {
+      if (!CUSTOMER_MAILS.includes(b.kind)) return res.status(400).json({ error: 'Unknown email.' });
+      const o = (await B.db(`/orders?id=eq.${id}&status=neq.unpaid&select=${FIELDS}`))[0];
+      if (!o) return res.status(404).json({ error: 'No such order.' });
+      const r = await B.send(o.email, B.MAIL[b.kind](o, B.siteOf(req)));
+      const order = (await B.db(`/orders?id=eq.${id}&select=${FIELDS}`, { method: 'PATCH', prefer: 'return=representation', body: { emails: [...(o.emails || []), B.logged(b.kind, o.email, r, who.email)] } }))[0] || o;
+      return res.status(200).json({ order, emailed: r.ok, error: r.error || null });
+    }
+
+    // where each email of an order got to, asked from Resend: { "<resend id>": "delivered" | "bounced" | ... }
+    if (b.action === 'mailstatus') {
+      const o = (await B.db(`/orders?id=eq.${id}&select=emails`))[0];
+      if (!o) return res.status(404).json({ error: 'No such order.' });
+      const ids = [...new Set((o.emails || []).map(m => m.id).filter(Boolean))].slice(-12);
+      const got = await Promise.all(ids.map(B.mailStatus));
+      return res.status(200).json({ status: Object.fromEntries(ids.map((x, i) => [x, got[i]]).filter(x => x[1])) });
     }
 
     return res.status(400).json({ error: 'Unknown action.' });

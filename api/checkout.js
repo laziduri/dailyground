@@ -77,6 +77,7 @@ module.exports = async (req, res) => {
     allow_promotion_codes: 'true',   // customers can enter codes created in Stripe (e.g. FEASTBOX)
     expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),   // an unpaid order is dropped after half an hour
     'payment_intent_data[description]': order ? `Daily Ground order DG-${order.order_no}` : 'Daily Ground order',
+    'payment_intent_data[receipt_email]': cu.email,   // Stripe also emails its own receipt: a second, independent email the customer always gets
   });
   const meta = order ? { order_id: order.id, order_no: `DG-${order.order_no}` }
     : { name: cu.name, phone: cu.phone, address: collect ? B.COLLECT : [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };

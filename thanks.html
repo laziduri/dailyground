@@ -16,6 +16,8 @@
   .thanks img { width: 96px; height: auto; margin: 0 auto 34px; }
   .thanks h1 { font-size: clamp(54px, 8vw, 120px); margin-bottom: 20px; }
   .tk-mark { margin: 0 auto 34px !important; color: #fff !important; }
+  .thanks .tk-junk { font-size: 14px; margin-top: -18px; }
+  .thanks .tk-junk strong { color: #fff; font-weight: 500; }
   .tk-ref { color: #fff !important; font-size: 18px !important; letter-spacing: .04em; margin-bottom: 14px !important; }
   .thanks p { color: var(--cream-dim); max-width: 30em; margin: 0 auto 36px; font-size: 17px; }
 </style>
@@ -26,7 +28,8 @@
     <p class="tk-mark"><span class="fsg-mark">Food Scientist<small>· Group ·</small></span></p>
     <h1 id="tkTitle">Thank you</h1>
     <p class="tk-ref" id="tkRef"></p>
-    <p id="tkText">Your payment went through. A receipt is on its way to your email, and we’ll email you again when we start preparing your order and when it’s on its way.</p>
+    <p id="tkText">Your payment went through. A receipt is on its way to your email, and we’ll email you again when we start preparing your order and when it’s ready.</p>
+    <p class="tk-junk" id="tkJunk">Can’t see our email in a few minutes? Check your Junk or Spam folder for <strong>foodscientist.sg</strong> and mark it “not junk”.</p>
     <a class="btn btn-line" href="/christmas#shop">Back to the shop <span class="arrow" aria-hidden="true"></span></a>
   </div>
 </main>
@@ -41,6 +44,7 @@ try { localStorage.removeItem('fsg-bag'); } catch (e) {}
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const day = new Date(o.delivery_date + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     document.getElementById('tkTitle').textContent = 'Thank you, ' + o.first_name;
+    if (o.email) document.getElementById('tkText').innerHTML = 'Your payment went through. We’ve emailed your receipt to <strong style="color:#fff;font-weight:500">' + esc(o.email) + '</strong>, and we’ll email you again when we start preparing your order and when it’s ' + (o.collection ? 'ready to collect' : 'on its way') + '.';
     document.getElementById('tkRef').innerHTML = 'Order <strong>' + esc(o.order_no) + '</strong> · ' + (o.collection ? 'self collection' : 'delivery') + ' on ' + esc(day);
   } catch (e) {}
 })();

@@ -252,6 +252,8 @@
 
   /* ── side sheet: one order ── */
   let sheetFor = null;
+  const mailSt = {};   // Resend id → last known state
+  const mailWord = s => ({ delivered: '✓ Delivered to their email service', sent: 'On its way…', delivery_delayed: 'Delayed, still trying', bounced: '✕ Bounced: the address did not accept it', complained: '✕ Marked as spam by the customer', failed: '✕ Failed to send', opened: '✓ Opened', clicked: '✓ Opened', queued: 'Queued…', scheduled: 'Scheduled' }[s] || '');
   function openOrder(id) {
     const o = orders.find(x => x.id === id); if (!o) return;
     sheetFor = { type: 'order', id };
@@ -295,11 +297,24 @@
       <section class="sec"><h3>Kitchen note <small style="text-transform:none;letter-spacing:0;font-weight:400">· staff only, saves by itself</small></h3>
         <textarea class="field" id="staffNote" data-id="${esc(o.id)}" placeholder="e.g. no nuts on the tart, call before arriving">${esc(o.staff_notes || '')}</textarea></section>
 
+      <section class="sec"><h3>Emails</h3>
+        ${mails.length ? `<ul class="timeline">${mails.map(m => `<li class="${m.sent ? '' : 'bad'}"><b>${esc(MAILED[m.kind])}</b><span>${m.sent ? 'Sent' : 'NOT sent'}${m.at ? ' · ' + esc(fmtTime(m.at)) : ''}${m.error ? `<br>${esc(m.error)}` : ''}${m.id ? `<br><em class="mail-st" data-mail="${esc(m.id)}">${mailWord(mailSt[m.id])}</em>` : ''}</span></li>`).join('')}</ul>` : '<p style="color:var(--dim)">No emails logged for this order.</p>'}
+        <div class="sublinks" style="margin-top:12px">
+          <button type="button" class="link" data-resend="received" data-id="${esc(o.id)}">Send receipt again</button>
+          ${['preparing', 'out_for_delivery', 'delivered', 'cancelled'].includes(o.status) ? `<button type="button" class="link" data-resend="${esc(o.status)}" data-id="${esc(o.id)}">Send “${esc(label(o.status, o))}” email again</button>` : ''}
+        </div>
+        <p class="mail-tip">“Delivered” means the customer’s email service accepted it. If they can’t see it, ask them to check Junk or Spam for <b>foodscientist.sg</b>.</p>
+      </section>
+
       <section class="sec"><h3>History</h3><ul class="timeline">
         ${times.map(([n, t]) => `<li><b>${esc(n)}</b>${esc(fmtTime(t))}</li>`).join('')}
-        ${mails.map(m => `<li class="${m.sent ? '' : 'bad'}"><b>${esc(MAILED[m.kind])}</b>${m.sent ? 'sent' : 'NOT sent'}${m.at ? ' · ' + esc(fmtTime(m.at)) : ''}</li>`).join('')}
       </ul></section>`;
     showSheet();
+    // ask Resend where each email got to (delivered, bounced…) and fill it in
+    if (mails.some(m => m.id)) api('mailstatus', { id: o.id }).then(d => {
+      Object.assign(mailSt, d.status || {});
+      document.querySelectorAll('#sheetBody [data-mail]').forEach(el => { el.innerHTML = mailWord(mailSt[el.dataset.mail]); el.classList.toggle('bad', ['bounced', 'complained', 'failed'].includes(mailSt[el.dataset.mail])); });
+    }).catch(() => {});
   }
 
   /* ── side sheet: one customer ── */
@@ -356,12 +371,24 @@
     busy = false;
   }
 
+  async function resend(btn) {
+    const o = orders.find(x => x.id === btn.dataset.id); if (!o) return;
+    if (!confirm(`Send this email to ${o.email} again?`)) return;
+    btn.disabled = true;
+    try {
+      const d = await api('resend', { id: o.id, kind: btn.dataset.resend });
+      Object.assign(o, d.order); reopenSheet();
+      toast(d.emailed ? `Sent to ${o.email}` : `NOT sent: ${d.error || 'try again'}`, !d.emailed);
+    } catch (err) { toast(err.message, true); btn.disabled = false; }
+  }
+
   /* ── clicks ── */
   document.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-close]')) return closeSheet();
     const mv = t.closest('[data-move]');
     if (mv) { e.stopPropagation(); const o = orders.find(x => x.id === mv.dataset.id); if (o) move(o, mv.dataset.move, mv); return; }
+    const rs = t.closest('[data-resend]'); if (rs) return resend(rs);
     const od = t.closest('[data-order]'); if (od) return openOrder(od.dataset.order);
     const cu = t.closest('[data-customer]'); if (cu) return openCustomer(cu.dataset.customer);
     const m = t.closest('[data-mode]'); if (m) { ui.mode = m.dataset.mode; keepUi(); return render(); }

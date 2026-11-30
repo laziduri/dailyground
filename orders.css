@@ -213,3 +213,10 @@ textarea.field { width: 100%; resize: vertical; min-height: 70px; }
   .mobile-signout { display: inline-flex !important; }
 }
 .mobile-signout { display: none !important; }
+
+.timeline li span { min-width: 0; }
+.mail-st { font-style: normal; font-size: 12.5px; color: var(--green); }
+.mail-st.bad { color: var(--red); }
+.mail-tip { margin-top: 12px; font-size: 12.5px; color: var(--dim-2); }
+.mail-tip b { color: var(--dim); font-weight: 500; }
+.sublinks button.link { color: var(--blue); }

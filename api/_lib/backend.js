@@ -71,18 +71,31 @@ async function stripe(path, form) {
   return { ok: r.ok, data: await r.json().catch(() => ({})) };
 }
 
-/* ── Email (Resend). A failed email never undoes an order: it is logged and the call answers false. ── */
+/* ── Email (Resend). A failed email never undoes an order: it is logged and the call answers { ok: false, error }.
+      When Resend accepts it, the answer carries Resend's id, so the back office can ask later whether it was delivered. ── */
 async function send(to, mail) {
-  if (!RESEND) { console.warn('email skipped (no RESEND_API_KEY):', mail.subject); return false; }
+  if (!RESEND) { console.warn('email skipped (no RESEND_API_KEY):', mail.subject); return { ok: false, error: 'Email is not set up (no RESEND_API_KEY).' }; }
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: FROM, to: [to], reply_to: REPLY, subject: mail.subject, html: mail.html, text: mail.text }),
     });
-    if (!r.ok) { console.error('Resend refused', r.status, (await r.text()).slice(0, 300)); return false; }
-    return true;
-  } catch (e) { console.error('Resend request failed', e); return false; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { console.error('Resend refused', r.status, d.message || ''); return { ok: false, error: String(d.message || `Resend answered ${r.status}`).slice(0, 200) }; }
+    return { ok: true, id: d.id || null };
+  } catch (e) { console.error('Resend request failed', e); return { ok: false, error: 'Could not reach Resend.' }; }
+}
+// one line for an order's email log
+const logged = (kind, to, r, by) => ({ kind, to, sent: r.ok, ...(r.id ? { id: r.id } : {}), ...(r.error ? { error: r.error } : {}), ...(by ? { by } : {}), at: new Date().toISOString() });
+// where an accepted email got to: 'delivered', 'bounced', 'delivery_delayed', 'complained', 'sent'… (null if Resend won't say)
+async function mailStatus(id) {
+  if (!RESEND || !id) return null;
+  try {
+    const r = await fetch(`https://api.resend.com/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${RESEND}` } });
+    if (!r.ok) return null;
+    return (await r.json()).last_event || null;
+  } catch { return null; }
 }
 
 /* ── Email wording ── */
@@ -103,12 +116,12 @@ const totals = o => `
 
 function layout(site, heading, intro, body) {
   // headings use Jost, the light spaced-out sans of the Daily Ground logo (Apple Mail loads it; Gmail falls back to Helvetica)
-  return `<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&display=swap" rel="stylesheet"></head><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily Ground</title></head><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff">
-  <tr><td style="background:#000;padding:28px;text-align:center"><img src="${site}/assets/xmas/logo-dg-white.webp" width="72" alt="Daily Ground" style="display:inline-block;width:72px;height:auto"></td></tr>
+  <tr><td style="background:#000;padding:28px;text-align:center"><img src="${site}/assets/xmas/logo-dg-white.png" width="72" height="69" alt="Daily Ground" style="display:inline-block;width:72px;height:auto;border:0"></td></tr>
   <tr><td style="padding:34px 30px 8px">
-    <h1 style="margin:0 0 14px;font-family:Jost,'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:25px;line-height:1.3;text-transform:uppercase;letter-spacing:4px;color:#111">${heading}</h1>
+    <h1 style="margin:0 0 14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:25px;line-height:1.3;text-transform:uppercase;letter-spacing:4px;color:#111">${heading}</h1>
     <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#444">${intro}</p>
     ${body}
   </td></tr>
@@ -200,10 +213,10 @@ async function settle(sessionId, site) {
     if (done[0]) {   // only the first caller gets the row back, so the emails cannot go twice
       const o = done[0];
       const [a, b] = await Promise.all([send(o.email, MAIL.received(o, site)), send(NOTIFY, MAIL.notify(o, site))]);
-      await db(`/orders?id=eq.${o.id}`, { method: 'PATCH', body: { emails: [...(o.emails || []), { kind: 'received', sent: a, at: new Date().toISOString() }, { kind: 'notify', sent: b, at: new Date().toISOString() }] } }).catch(() => {});
+      await db(`/orders?id=eq.${o.id}`, { method: 'PATCH', body: { emails: [...(o.emails || []), logged('received', o.email, a), logged('notify', NOTIFY, b)] } }).catch(() => {});
     }
   }
   return (await db(`/orders?select=order_no,status,name,delivery_date,email,address&id=eq.${encodeURIComponent(id)}`))[0] || null;
 }
 
-module.exports = { COLLECT, catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, MAIL, settle };
+module.exports = { COLLECT, catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, logged, mailStatus, MAIL, settle };
