@@ -102,12 +102,13 @@ const totals = o => `
   <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
 
 function layout(site, heading, intro, body) {
-  return `<!doctype html><html><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
+  // headings use Jost, the light spaced-out sans of the Daily Ground logo (Apple Mail loads it; Gmail falls back to Helvetica)
+  return `<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&display=swap" rel="stylesheet"></head><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff">
   <tr><td style="background:#000;padding:28px;text-align:center"><img src="${site}/assets/xmas/logo-dg-white.webp" width="72" alt="Daily Ground" style="display:inline-block;width:72px;height:auto"></td></tr>
   <tr><td style="padding:34px 30px 8px">
-    <h1 style="margin:0 0 14px;font-family:Impact,'Arial Narrow Bold',sans-serif;font-weight:normal;font-size:34px;line-height:1.05;text-transform:uppercase;letter-spacing:.5px">${heading}</h1>
+    <h1 style="margin:0 0 14px;font-family:Jost,'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:25px;line-height:1.3;text-transform:uppercase;letter-spacing:4px;color:#111">${heading}</h1>
     <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#444">${intro}</p>
     ${body}
   </td></tr>
@@ -137,8 +138,8 @@ const MAIL = {
   // to the boss, once payment arrives
   notify: (o, site) => ({
     subject: `New order ${orderRef(o)} · ${money(o.total)} · ${isCollect(o) ? 'collect' : 'deliver'} ${longDate(o.delivery_date)}`,
-    html: layout(site, `New order ${esc(orderRef(o))}`, `${esc(o.name)} · ${esc(o.email)} · ${esc(o.phone)}<br><a href="${site}/orders.html" style="color:#111">Open the orders board</a>`, orderBlock(o)),
-    text: `New order ${orderRef(o)} from ${o.name} (${o.email}, ${o.phone})\n\n${orderText(o)}\n\nOrders board: ${site}/orders.html`,
+    html: layout(site, `New order ${esc(orderRef(o))}`, `${esc(o.name)} · ${esc(o.email)} · ${esc(o.phone)}<br><a href="${site}/orders" style="color:#111">Open the orders board</a>`, orderBlock(o)),
+    text: `New order ${orderRef(o)} from ${o.name} (${o.email}, ${o.phone})\n\n${orderText(o)}\n\nOrders board: ${site}/orders`,
   }),
   preparing: (o, site) => ({
     subject: `We’re preparing your order ${orderRef(o)}`,

@@ -1,4 +1,4 @@
-/* Product page: product.html?id=<product id>. Shows one product from products.json with a quantity picker,
+/* Product page: product?id=<product id>. Shows one product from products.json with a quantity picker,
    Add to bag, and a row of other products to go with it. The bag and checkout live in bag.js (FSG). */
 (() => {
   const $ = s => document.querySelector(s);

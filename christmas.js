@@ -5,7 +5,7 @@
   const $ = s => document.querySelector(s);
   const { money, esc } = FSG;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const link = p => `product.html?id=${encodeURIComponent(p.id)}`;
+  const link = p => `product?id=${encodeURIComponent(p.id)}`;
 
   const snow = window.xmasSnow;   // snow.js
 

@@ -70,7 +70,7 @@ window.FSG = (() => {
   });
 
   // the checkout page takes name, number, email and address, then sends the customer to Stripe
-  go.addEventListener('click', () => { if (lines().length) location.href = 'checkout.html'; });
+  go.addEventListener('click', () => { if (lines().length) location.href = 'checkout'; });
 
   const catalogue = fetch('products.json').then(r => r.json()).then(d => {
     byId = Object.fromEntries(d.products.map(p => [p.id, p]));
@@ -81,7 +81,7 @@ window.FSG = (() => {
   /* one product card, used by every grid; the round bag button on a card adds one to the bag */
   const BAG_ICON = '<svg class="bagi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg>';
   const card = (p, { brand = false } = {}) => {
-    const href = `product.html?id=${encodeURIComponent(p.id)}`;
+    const href = `product?id=${encodeURIComponent(p.id)}`;
     return `
       <li class="shop-card">
         <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"${/assets\/tart-/.test(p.img) ? ' class="is-spin"' : ''}></a>

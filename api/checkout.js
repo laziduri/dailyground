@@ -1,5 +1,5 @@
 /* POST /api/checkout  { items: [{ id, qty }], customer: { fulfilment: 'delivery'|'collection', name, phone, email, address, unit, postal, delivery_date, notes } }  →  { url }
-   Called by checkout.html. Prices come from products.json here, never from the browser. The order is saved as
+   Called by checkout. Prices come from products.json here, never from the browser. The order is saved as
    "unpaid" in Supabase, then the customer is sent to Stripe. It only becomes a real order ("new") when Stripe says
    it is paid (api/stripe-webhook.js, or api/confirm.js when the customer comes back to thanks.html).
    If Supabase is not set up yet, checkout still works and the customer's details travel in the Stripe payment. */
@@ -68,8 +68,8 @@ module.exports = async (req, res) => {
 
   const form = new URLSearchParams({
     mode: 'payment',
-    success_url: `${site}/thanks.html?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${site}/checkout.html`,
+    success_url: `${site}/thanks?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site}/checkout`,
     customer_email: cu.email,
     allow_promotion_codes: 'true',   // customers can enter codes created in Stripe (e.g. FEASTBOX)
     expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),   // an unpaid order is dropped after half an hour

@@ -16,5 +16,6 @@
       "source": "/christmas",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "cleanUrls": true
 }
