@@ -1,0 +1,20 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/christmas",
+      "permanent": false
+    },
+    {
+      "source": "/christmas/",
+      "destination": "/christmas",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/christmas",
+      "destination": "/index.html"
+    }
+  ]
+}

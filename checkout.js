@@ -30,7 +30,7 @@
           </div>
         </div>
         <span class="co-price">${money(l.price * l.qty)}</span>
-      </li>`).join('') : '<li class="cart-empty">Your bag is empty. <a href="./#shop">Back to the shop</a></li>';
+      </li>`).join('') : '<li class="cart-empty">Your bag is empty. <a href="/christmas#shop">Back to the shop</a></li>';
     $('#coTotal').textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0));
     pay.disabled = !ls.length;
   };

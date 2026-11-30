@@ -10,7 +10,7 @@
     const p = d.products.find(x => x.id === id);
     if (!p) {
       main.innerHTML = `<section class="pd-none"><h1>We couldn’t find that <em>bake</em></h1>
-        <a class="btn btn-line" href="./#shop">Back to the shop <span class="arrow" aria-hidden="true"></span></a></section>`;
+        <a class="btn btn-line" href="/christmas#shop">Back to the shop <span class="arrow" aria-hidden="true"></span></a></section>`;
       return;
     }
     const xmas = p.id.startsWith('xmas-');
@@ -28,7 +28,7 @@
     // go-withs: Christmas items recommend the rest of the Christmas range (a different kind first), bakes recommend their category
     const pool = d.products.filter(x => x.id !== p.id && (xmas ? x.id.startsWith('xmas-') : x.cat === p.cat && !x.id.startsWith('xmas-')));
     const more = xmas ? [...pool.filter(x => x.kind !== p.kind), ...pool.filter(x => x.kind === p.kind)].slice(0, 4) : pool.slice(0, 4);
-    const back = xmas ? ['./#shop', 'Christmas specials'] : ['./#shop', 'Shop all'];
+    const back = xmas ? ['/christmas#shop', 'Christmas specials'] : ['/christmas#shop', 'Shop all'];
 
     main.innerHTML = `
       <section class="pd">
