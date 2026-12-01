@@ -122,3 +122,6 @@
 /* round bakes turn as the page scrolls (bag.js sets --spin); `rotate` is separate from the hover transform */
 .is-spin { rotate: calc(var(--spin, 0) * 1deg); will-change: rotate; }
 @media (prefers-reduced-motion: reduce) { .is-spin { rotate: none; } }
+
+/* add to bag: the product photo flies into the bag (bag.js) */
+.fly-img { position: fixed; z-index: 400; object-fit: cover; pointer-events: none; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); will-change: transform, opacity; }

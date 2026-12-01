@@ -63,7 +63,7 @@
     const setQ = n => { q = Math.max(1, Math.min(50, n)); $('#qNum').textContent = q; $('#pdSum').textContent = money(p.price * q); };
     $('#qLess').addEventListener('click', () => setQ(q - 1));
     $('#qMore').addEventListener('click', () => setQ(q + 1));
-    $('#pdAdd').addEventListener('click', () => { FSG.add(p.id, q); FSG.open(); });
+    $('#pdAdd').addEventListener('click', () => { FSG.add(p.id, q, { from: $('#pdMain img, #pdMain video') }).then(FSG.open); });
 
     const thumbs = $('#pdThumbs');
     if (thumbs) thumbs.addEventListener('click', e => {

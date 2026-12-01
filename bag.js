@@ -1,7 +1,7 @@
 /* Shared bag (cart) for every shop page.
    Products come from products.json. The bag is kept in this browser; checkout sends only product ids + quantities
    to /api/checkout, which looks the prices up again on the server and opens a Stripe checkout page.
-   Pages use:  FSG.catalogue (promise of products.json), FSG.add(id, qty), FSG.money(cents), FSG.esc(text), FSG.open() */
+   Pages use:  FSG.catalogue (promise of products.json), FSG.add(id, qty, { from: img }) (flies the photo into the bag; returns a promise for when it lands), FSG.money(cents), FSG.esc(text), FSG.open() */
 window.FSG = (() => {
   const $ = s => document.querySelector(s);
   const money = c => `S$${(c / 100).toFixed(2)}`;
@@ -52,9 +52,31 @@ window.FSG = (() => {
     document.dispatchEvent(new CustomEvent('fsg:bag', { detail: ls }));
   };
   const setQty = (id, q) => { if (q > 0) cart[id] = Math.min(q, 50); else delete cart[id]; save(); paint(); };
-  const add = (id, qty = 1) => {
+  const bump = () => { if (bag) { bag.classList.remove('is-bump'); void bag.offsetWidth; bag.classList.add('is-bump'); } };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /* the product photo flies from where it was tapped into the bag in the header, then the bag bumps.
+     Resolves when it lands (at once if there is nothing to fly, or the visitor prefers less motion). */
+  const fly = from => new Promise(done => {
+    const src = from && (from.currentSrc || from.poster || from.src);
+    const r = from && from.getBoundingClientRect(), t = bag && bag.getBoundingClientRect();
+    if (!src || !r || !r.width || !t || !t.width || still.matches || !Element.prototype.animate) { bump(); return done(); }
+    const size = Math.min(r.width, r.height, 260), img = new Image();
+    img.src = src; img.alt = ''; img.className = 'fly-img';
+    Object.assign(img.style, { left: `${r.left + (r.width - size) / 2}px`, top: `${r.top + (r.height - size) / 2}px`, width: `${size}px`, height: `${size}px` });
+    document.body.appendChild(img);
+    const dx = t.left + t.width / 2 - (r.left + r.width / 2), dy = t.top + t.height / 2 - (r.top + r.height / 2);
+    const end = 26 / size, lift = Math.min(160, Math.abs(dx) * .25 + 60);   // up and over, like a toss
+    const a = img.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, borderRadius: '6px' },
+      { transform: `translate(${dx * .45}px, ${dy * .45 - lift}px) scale(${(1 + end) / 2.2}) rotate(-8deg)`, opacity: 1, borderRadius: '30%', offset: .45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(12deg)`, opacity: .2, borderRadius: '50%' }
+    ], { duration: 820, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+    const finish = () => { img.remove(); bump(); done(); };
+    a.onfinish = finish; a.oncancel = finish;
+  });
+  const add = (id, qty = 1, { from } = {}) => {
     setQty(id, (cart[id] || 0) + qty);
-    if (bag) { bag.classList.remove('is-bump'); void bag.offsetWidth; bag.classList.add('is-bump'); }
+    return fly(from);
   };
 
   const open = () => { drawer.hidden = false; requestAnimationFrame(() => drawer.classList.add('is-open')); msg.textContent = ''; $('#cartClose').focus(); };
@@ -93,7 +115,7 @@ window.FSG = (() => {
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('.shop-add[data-id]'); if (!b) return;
-    add(b.dataset.id);
+    add(b.dataset.id, 1, { from: b.closest('.shop-card')?.querySelector('.shop-stage img') });
     b.classList.add('is-added');
     setTimeout(() => b.classList.remove('is-added'), 1400);
   });
