@@ -120,7 +120,15 @@ async function ensureProduct(p, site) {
   const id = `dg-${p.id}`;
   try {
     const got = await B.stripe(`products/${encodeURIComponent(id)}`);
-    if (got.ok) return got.data.active !== false ? id : null;   // archived in the dashboard: leave it alone
+    if (got.ok) {
+      if (got.data.active === false) return null;   // archived in the dashboard: leave it alone
+      // renamed in products.json since it was first sold: keep Stripe's payment page and receipts in step
+      if (got.data.name !== p.name || got.data.description !== p.desc) {
+        const upd = await B.stripe(`products/${encodeURIComponent(id)}`, new URLSearchParams({ name: p.name, description: p.desc }));
+        if (!upd.ok) console.error('Stripe product rename failed', upd.data.error && upd.data.error.message);
+      }
+      return id;
+    }
     const made = await B.stripe('products', new URLSearchParams({
       id, name: p.name, description: p.desc, 'images[0]': `${site}/${p.img}`, 'metadata[product_id]': p.id,
     }));
