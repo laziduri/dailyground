@@ -115,11 +115,11 @@ const totals = o => `
   <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
 
 function layout(site, heading, intro, body) {
-  // headings use Jost, the light spaced-out sans of the Daily Ground logo (Apple Mail loads it; Gmail falls back to Helvetica)
+  // the header is the name in type, not an image: Hotmail/Outlook block images by default and showed an empty box
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily Ground</title></head><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff">
-  <tr><td style="background:#000;padding:28px;text-align:center"><img src="${site}/assets/xmas/logo-dg-white.png" width="72" height="69" alt="Daily Ground" style="display:inline-block;width:72px;height:auto;border:0"></td></tr>
+  <tr><td style="background:#000;padding:28px;text-align:center"><span style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:19px;letter-spacing:7px;text-transform:uppercase;color:#fff">Daily Ground</span></td></tr>
   <tr><td style="padding:34px 30px 8px">
     <h1 style="margin:0 0 14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;font-size:25px;line-height:1.3;text-transform:uppercase;letter-spacing:4px;color:#111">${heading}</h1>
     <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#444">${intro}</p>
@@ -156,8 +156,8 @@ const MAIL = {
   }),
   preparing: (o, site) => ({
     subject: `We’re preparing your order ${orderRef(o)}`,
-    html: layout(site, 'We’re preparing your order', `Hi ${first(o)}, our bakers have started on your order for ${esc(longDate(o.delivery_date))}.`, orderBlock(o)),
-    text: `Hi ${o.name}, our bakers have started on your order for ${longDate(o.delivery_date)}.\n\n${orderText(o)}`,
+    html: layout(site, 'We’re preparing your order', `Hi ${first(o)}, our kitchen has started on your order for ${esc(longDate(o.delivery_date))}.`, orderBlock(o)),
+    text: `Hi ${o.name}, our kitchen has started on your order for ${longDate(o.delivery_date)}.\n\n${orderText(o)}`,
   }),
   out_for_delivery: (o, site) => isCollect(o) ? {
     subject: `Your order ${orderRef(o)} is ready for collection`,

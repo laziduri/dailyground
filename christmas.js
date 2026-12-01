@@ -1,5 +1,5 @@
 /* Christmas specials page: preloader (snow settling on the logo, then the screen is eaten from the bottom up),
-   a hero that keeps switching between three photographs (tarts, logs, feast box), and the Christmas shop grid.
+   a hero that keeps switching between four photographs (tarts, logs, cookies, feast box), and the Christmas shop grid.
    Product data and the bag come from bag.js (FSG). */
 (() => {
   const $ = s => document.querySelector(s);
@@ -11,7 +11,7 @@
 
   /* ───────── hero: three scenes, switching ───────── */
   const scenes = [...document.querySelectorAll('.xh-scene')], dots = [...document.querySelectorAll('#heroDots button')];
-  const HOLD = [7500, 8500, 9000];
+  const HOLD = [7500, 8500, 8500, 9000];
   let at = -1, timer = 0, held = false;
   const go = i => {
     at = (i + scenes.length) % scenes.length;
@@ -36,6 +36,7 @@
     }).join('');
     $('#heroTarts').innerHTML = items(['xmas-apple-cinnamon-tart', 'xmas-chocolate-hazelnut-tart', 'xmas-yuzu-lemon-tart']);
     $('#heroLogs').innerHTML = items(['xmas-hazelnut-chocolate-log', 'xmas-mini-log']);
+    $('#heroCookies').innerHTML = items(['xmas-hazelnut-butter-cookies', 'xmas-jasmine-butter-cookies', 'xmas-earl-grey-butter-cookies', 'xmas-sea-salt-espresso-chocolate-cookies']);
 
     const f = by['xmas-feast-box'];
     $('#heroFeast').innerHTML = `

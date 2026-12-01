@@ -65,6 +65,50 @@
    "wide": "assets/xmas/mini.webp"
   },
   {
+   "id": "xmas-hazelnut-butter-cookies",
+   "name": "Hazelnut Butter Cookies",
+   "cat": 0,
+   "price": 2480,
+   "desc": "Piped butter cookies, each crowned with a roasted hazelnut. One jar.",
+   "img": "assets/xmas/cookie-hazelnut.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar"
+  },
+  {
+   "id": "xmas-jasmine-butter-cookies",
+   "name": "Jasmine Butter Cookies",
+   "cat": 0,
+   "price": 2480,
+   "desc": "Piped butter cookies scented with jasmine tea. One jar.",
+   "img": "assets/xmas/cookie-jasmine.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar"
+  },
+  {
+   "id": "xmas-earl-grey-butter-cookies",
+   "name": "Earl Grey Butter Cookies",
+   "cat": 0,
+   "price": 2480,
+   "desc": "Piped butter cookies flecked with earl grey tea leaves. One jar.",
+   "img": "assets/xmas/cookie-earl-grey.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar"
+  },
+  {
+   "id": "xmas-sea-salt-espresso-chocolate-cookies",
+   "name": "Sea Salt Espresso Chocolate Cookies",
+   "cat": 0,
+   "price": 2480,
+   "desc": "Dark chocolate and espresso piped cookies, finished with sea salt. One jar.",
+   "img": "assets/xmas/cookie-espresso.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar"
+  },
+  {
    "id": "xmas-feast-box",
    "name": "Christmas Feast Box",
    "cat": 0,
