@@ -317,4 +317,4 @@
 .xmas-page .xl.is-in .xl-group, .xmas-page .xl.is-in .xl-brands { opacity: 1; transform: none; }
 
 /* cookie hero: the four jars sit in the right half of the photo; keep that half in view when the photo is cropped */
-.xmas-page .xh-scene[data-scene="cookies"] .xh-bg { object-position: 100% 60%; }
+.xmas-page .xh-scene[data-scene="cookies"] .xh-bg, .xmas-page .xh-scene[data-scene="tarts"] .xh-bg { object-position: 100% 60%; }
