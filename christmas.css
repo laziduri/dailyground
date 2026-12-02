@@ -51,7 +51,7 @@
 .xf-list { columns: 2; column-gap: 26px; font-size: 14px; line-height: 1.8; letter-spacing: .04em; color: var(--cream-dim); margin-bottom: 20px; }
 .xf-list li { padding: 2px 0 2px 16px; position: relative; break-inside: avoid; }
 .xf-list li::before { content: ""; position: absolute; left: 0; top: 1em; width: 5px; height: 5px; border: 1px solid var(--gold); transform: rotate(45deg); }
-.xf-promo { display: inline-block; padding: 8px 20px; border-radius: 99px; background: #a8231b; color: #fff; font-size: 13px; letter-spacing: .05em; margin-bottom: 24px; }
+.xf-promo { display: inline-block; padding: 9px 16px; border-radius: 2px; background: #a8231b; color: #fff; font-size: 13px; letter-spacing: .05em; margin-bottom: 24px; }
 .xf-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
 
 /* scene switches */
