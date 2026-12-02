@@ -49,7 +49,6 @@
       </ul>
       <div class="xf-cta">
         <a class="xh-more" href="${link(f)}">Order the feast <span class="arrow" aria-hidden="true"></span></a>
-        ${f.promo ? `<span class="xf-promo">${esc(f.promo)}</span>` : ''}
       </div>`;
 
     const grid = $('#xmasGrid');

@@ -14,7 +14,8 @@
    "img": "assets/tart-apple.webp",
    "brand": "Two Bakers",
    "kind": "tart",
-   "serves": "Serves 6-10 pax"
+   "serves": "Serves 6-10 pax",
+   "promo": "$5 off with code XMASFEAST10"
   },
   {
    "id": "xmas-chocolate-hazelnut-tart",
@@ -25,7 +26,8 @@
    "img": "assets/tart-chocolate.webp",
    "brand": "Two Bakers",
    "kind": "tart",
-   "serves": "Serves 6-10 pax"
+   "serves": "Serves 6-10 pax",
+   "promo": "$5 off with code XMASFEAST10"
   },
   {
    "id": "xmas-yuzu-lemon-tart",
@@ -36,7 +38,8 @@
    "img": "assets/tart-lemon.webp",
    "brand": "Two Bakers",
    "kind": "tart",
-   "serves": "Serves 6-10 pax"
+   "serves": "Serves 6-10 pax",
+   "promo": "$5 off with code XMASFEAST10"
   },
   {
    "id": "xmas-hazelnut-chocolate-log",
@@ -49,7 +52,8 @@
    "kind": "log",
    "serves": "Serves 6-10 pax",
    "video": "assets/xmas/log-spin.mp4",
-   "wide": "assets/xmas/log.webp"
+   "wide": "assets/xmas/log.webp",
+   "promo": "$5 off with code XMASFEAST10"
   },
   {
    "id": "xmas-mini-log",
@@ -62,7 +66,8 @@
    "kind": "log",
    "serves": "Serves 3-4 pax",
    "video": "assets/xmas/mini-spin.mp4",
-   "wide": "assets/xmas/mini.webp"
+   "wide": "assets/xmas/mini.webp",
+   "promo": "$5 off with code XMASFEAST10"
   },
   {
    "id": "xmas-hazelnut-butter-cookies",
@@ -130,7 +135,8 @@
     "assets/xmas/box-top.webp",
     "assets/xmas/box-angle.webp",
     "assets/xmas/box-spread.webp"
-   ]
+   ],
+   "promo": "$10 off with code XMASFEAST"
   },
   {
    "id": "xmas-beef-lasagne",
@@ -141,7 +147,8 @@
    "img": "assets/xmas/lasagne.webp",
    "brand": "Daily Ground",
    "kind": "feast",
-   "serves": "A la carte"
+   "serves": "A la carte",
+   "promo": "$10 off with code XMASFEAST"
   },
   {
    "id": "xmas-bbq-pork-ribs",
@@ -152,7 +159,8 @@
    "img": "assets/xmas/ribs.webp",
    "brand": "Daily Ground",
    "kind": "feast",
-   "serves": "Half slab"
+   "serves": "Half slab",
+   "promo": "$10 off with code XMASFEAST"
   },
   {
    "id": "xmas-rosti",
@@ -163,7 +171,8 @@
    "img": "assets/xmas/rosti.webp",
    "brand": "Daily Ground",
    "kind": "feast",
-   "serves": "A la carte"
+   "serves": "A la carte",
+   "promo": "$10 off with code XMASFEAST"
   }
  ]
 }
