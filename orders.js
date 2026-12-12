@@ -128,7 +128,8 @@
       $('#topAct').innerHTML = `<div class="seg" role="group" aria-label="Show orders as">
         <button type="button" data-mode="board" aria-pressed="${ui.mode === 'board'}">Board</button>
         <button type="button" data-mode="list" aria-pressed="${ui.mode === 'list'}">List</button></div>
-        <button class="btn hide-sm" type="button" data-act="csv-orders">Export</button>${refresh}`;
+        <button class="btn hide-sm" type="button" data-act="csv-orders">Export</button>${refresh}
+        <button class="btn btn-primary" type="button" data-act="add-order">Add order</button>`;
       $('#view').innerHTML = ui.mode === 'board' ? board() : list();
       if (ui.mode === 'list') bindSearch('#oq', v => { ui.q = v; $('#olist').innerHTML = listRows(); });
     }
@@ -260,7 +261,8 @@
     const to = nextOf(o.status), back = prevOf(o.status);
     const c = customers().find(x => x.key === String(o.email).toLowerCase());
     $('#sheetTitle').innerHTML = `DG-${esc(o.order_no)} ${pill(o)}`;
-    const times = [['Paid', o.paid_at], ['Preparing', o.preparing_at], [isCollect(o) ? 'Ready to collect' : 'Out for delivery', o.out_for_delivery_at], [isCollect(o) ? 'Collected' : 'Delivered', o.delivered_at]].filter(t => t[1]);
+    const manual = (o.emails || []).find(m => m.kind === 'manual');
+    const times = [[manual ? 'Added by hand' : 'Paid', o.paid_at], ['Preparing', o.preparing_at], [isCollect(o) ? 'Ready to collect' : 'Out for delivery', o.out_for_delivery_at], [isCollect(o) ? 'Collected' : 'Delivered', o.delivered_at]].filter(t => t[1]);
     const mails = (o.emails || []).filter(m => MAILED[m.kind]);
     $('#sheetBody').innerHTML = `
       ${o.status !== 'cancelled' ? `<section class="sec actions">
@@ -283,7 +285,7 @@
         ${(o.items || []).map(l => `<div><span>${esc(l.qty)} × ${esc(l.name)}</span><span>${money(l.price * l.qty)}</span></div>`).join('')}
         <div class="minor"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
         ${fee(o) ? `<div class="minor"><span>Delivery</span><span>${money(fee(o))}</span></div>` : ''}
-        ${o.discount ? `<div class="minor"><span>Promo code</span><span>−${money(o.discount)}</span></div>` : ''}
+        ${o.discount ? `<div class="minor"><span>${manual ? 'Not charged' : 'Promo code'}</span><span>−${money(o.discount)}</span></div>` : ''}
         <div class="sum"><span>Paid</span><span>${money(o.total)}</span></div></div>
         ${o.payment_intent ? `<p style="margin-top:10px"><a class="link" href="https://dashboard.stripe.com/payments/${encodeURIComponent(o.payment_intent)}" target="_blank" rel="noopener">See payment in Stripe ↗</a></p>` : ''}</section>
 
@@ -308,7 +310,7 @@
 
       <section class="sec"><h3>History</h3><ul class="timeline">
         ${times.map(([n, t]) => `<li><b>${esc(n)}</b>${esc(fmtTime(t))}</li>`).join('')}
-      </ul></section>`;
+      </ul>${manual ? `<p class="mail-tip">Typed in by ${esc(manual.by || 'staff')}, not paid through the shop.</p>` : ''}</section>`;
     showSheet();
     // ask Resend where each email got to (delivered, bounced…) and fill it in
     if (mails.some(m => m.id)) api('mailstatus', { id: o.id }).then(d => {
@@ -340,13 +342,99 @@
     showSheet();
   }
 
+  /* ── side sheet: add an order by hand (taken by phone, WhatsApp, before the shop opened…). No Stripe, no emails. ── */
+  const DELIVERY_FEE = 2000;   // flat S$20 (cents); the server works the total out again
+  let catalogue = null;
+  const cents = v => Math.round(parseFloat(v) * 100);
+  async function openNew() {
+    sheetFor = { type: 'new' };
+    $('#sheetTitle').textContent = 'Add order';
+    $('#sheetBody').innerHTML = '<p class="empty">Loading the products…</p>';
+    showSheet();
+    try { catalogue = catalogue || (await (await fetch('/products.json')).json()).products; }
+    catch { catalogue = null; $('#sheetBody').innerHTML = '<p class="empty">Could not load the products. Close this and try again.</p>'; return; }
+    if (!sheetFor || sheetFor.type !== 'new') return;   // closed while loading
+    $('#sheetBody').innerHTML = `<form id="newForm" class="new-form" novalidate>
+      <p class="mail-tip" style="margin:0">For orders taken outside the shop. Nothing is charged and no email is sent.</p>
+      <section class="sec"><h3>Customer</h3>
+        <label><span>Name</span><input class="field" name="name" autocomplete="off" maxlength="120"></label>
+        <label><span>Mobile</span><input class="field" name="phone" type="tel" autocomplete="off" maxlength="40"></label>
+        <label><span>Email</span><input class="field" name="email" type="email" autocomplete="off" maxlength="200"></label></section>
+      <section class="sec"><h3>Delivery or collection</h3>
+        <div class="radios"><label class="check"><input type="radio" name="fulfilment" value="delivery" checked> Delivery</label>
+          <label class="check"><input type="radio" name="fulfilment" value="collection"> Self collection</label></div>
+        <div id="newAddr">
+          <label><span>Address</span><input class="field" name="address" autocomplete="off" maxlength="300"></label>
+          <div class="pair"><label><span>Unit</span><input class="field" name="unit" autocomplete="off" maxlength="40" placeholder="#01-23"></label>
+            <label><span>Postal code</span><input class="field" name="postal" inputmode="numeric" autocomplete="off" maxlength="6"></label></div>
+        </div>
+        <label><span>Date</span><input class="field" name="delivery_date" type="date" value="${sgToday()}"></label>
+        <label><span>Customer’s note</span><input class="field" name="notes" autocomplete="off" maxlength="1000" placeholder="Optional"></label></section>
+      <section class="sec"><h3>Items</h3><div class="new-items">
+        ${catalogue.map(p => `<label><span>${esc(p.name)} <small>${money(p.price)}</small></span><input class="field" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0" data-item="${esc(p.id)}"></label>`).join('')}</div></section>
+      <section class="sec"><h3>Payment</h3>
+        <div class="lines" id="newSum"></div>
+        <label style="margin-top:12px"><span>Amount paid (S$)</span><input class="field" name="paid" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <p class="mail-tip">Enter 0 if nothing was paid. The amount counts towards the sales figures on the dashboard.</p></section>
+      <section class="sec"><h3>Put it in</h3>
+        <select class="field" name="status" style="width:100%">
+          <option value="new">New</option><option value="preparing">Preparing</option><option value="out_for_delivery">Out for delivery / Ready</option><option value="delivered">Done (delivered or collected)</option></select></section>
+      <p class="err" id="newErr" role="alert"></p>
+      <button class="btn btn-primary btn-lg" type="submit">Add order</button></form>`;
+    newSum();
+  }
+  const newLines = () => [...document.querySelectorAll('#newForm [data-item]')].map(i => ({ id: i.dataset.item, qty: Number(i.value) || 0 })).filter(l => l.qty > 0);
+  // the totals under the items; "Amount paid" follows the full total until staff type their own figure
+  function newSum() {
+    const f = $('#newForm'); if (!f) return;
+    const collect = f.elements.fulfilment.value === 'collection';
+    $('#newAddr').hidden = collect;
+    const sub = newLines().reduce((n, l) => n + (catalogue.find(p => p.id === l.id) || { price: 0 }).price * l.qty, 0);
+    const fee = collect ? 0 : DELIVERY_FEE, full = sub + fee;
+    const paid = f.elements.paid;
+    if (!('typed' in paid.dataset)) paid.value = (full / 100).toFixed(2);
+    const short = full - cents(paid.value);
+    $('#newSum').innerHTML = `<div class="minor"><span>Subtotal</span><span>${money(sub)}</span></div>
+      <div class="minor"><span>${collect ? 'Self collection' : 'Delivery'}</span><span>${fee ? money(fee) : 'Free'}</span></div>
+      <div class="sum"><span>Full price</span><span>${money(full)}</span></div>
+      ${short > 0 ? `<div class="minor"><span>Not charged</span><span>−${money(short)}</span></div>` : ''}`;
+    f.dataset.full = full;
+  }
+  document.addEventListener('input', e => {
+    if (!e.target.closest('#newForm')) return;
+    if (e.target.name === 'paid') e.target.dataset.typed = '';
+    $('#newForm').dataset.dirty = '';
+    newSum();
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target; if (f.id !== 'newForm') return;
+    e.preventDefault();
+    const d = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, String(v).trim()]));
+    const items = newLines(), paid = cents(d.paid), full = Number(f.dataset.full), err = $('#newErr');
+    err.textContent = '';
+    if ([...f.querySelectorAll('[data-item]')].some(i => i.value && !/^\d+$/.test(i.value.trim()))) return void (err.textContent = 'Quantities must be whole numbers.');
+    if (!items.length) return void (err.textContent = 'Add at least one item.');
+    if (!(paid >= 0) || paid > full) return void (err.textContent = `Amount paid must be between S$0 and ${money(full)}.`);
+    const btn = f.querySelector('button[type=submit]');
+    busy = true; btn.disabled = true;
+    try {
+      const r = await api('create', { order: { ...d, items, paid } });
+      orders.unshift(r.order);
+      render(); openOrder(r.order.id);
+      toast(`DG-${r.order.order_no} added`);
+    } catch (x) { err.textContent = x.message; btn.disabled = false; }
+    busy = false;
+  });
+  // closing a half-filled form asks first
+  const keepForm = () => sheetFor && sheetFor.type === 'new' && $('#newForm') && 'dirty' in $('#newForm').dataset && !confirm('Close without adding this order?');
+
   function showSheet() { $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
   function closeSheet() { $('#sheet').hidden = true; document.body.style.overflow = ''; sheetFor = null; }
   function reopenSheet() {
-    if (!sheetFor) return;
+    if (!sheetFor || sheetFor.type === 'new') return;   // a form being filled in is never redrawn
     if (sheetFor.type === 'order') openOrder(sheetFor.id); else openCustomer(sheetFor.key);
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden && !keepForm()) closeSheet(); });
 
   /* ── moving an order ── */
   async function move(o, to, btn) {
@@ -385,7 +473,7 @@
   /* ── clicks ── */
   document.addEventListener('click', e => {
     const t = e.target;
-    if (t.closest('[data-close]')) return closeSheet();
+    if (t.closest('[data-close]')) return keepForm() ? undefined : closeSheet();
     const mv = t.closest('[data-move]');
     if (mv) { e.stopPropagation(); const o = orders.find(x => x.id === mv.dataset.id); if (o) move(o, mv.dataset.move, mv); return; }
     const rs = t.closest('[data-resend]'); if (rs) return resend(rs);
@@ -396,6 +484,7 @@
     const st = t.closest('[data-status]'); if (st) { ui.status = st.dataset.status; return render(); }
     const a = t.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'refresh') load(true);
+    if (a.dataset.act === 'add-order') openNew();
     if (a.dataset.act === 'signout') signOut();
     if (a.dataset.act === 'csv-orders') csv('daily-ground-orders', ['Order', 'Status', 'Type', 'Date', 'Name', 'Email', 'Phone', 'Address', 'Items', 'Subtotal', 'Delivery', 'Discount', 'Paid', 'Paid at', 'Notes'],
       orders.map(o => [`DG-${o.order_no}`, label(o.status, o), isCollect(o) ? 'Collection' : 'Delivery', o.delivery_date, o.name, o.email, o.phone, addr(o), itemsShort(o), o.subtotal / 100, fee(o) / 100, (o.discount || 0) / 100, o.total / 100, fmtTime(o.paid_at), o.notes || '']));

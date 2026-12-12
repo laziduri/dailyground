@@ -6,12 +6,54 @@
      note    { id, staff_notes }      → { order }
      resend  { id, kind }             → { order, emailed, error }   sends one of the customer's emails again
      mailstatus { id }                → { status }   where each email got to, from Resend
+     create  { order }                → { order }   staff type in an order taken outside the shop: no Stripe, no emails
    Every action but login and refresh needs  Authorization: Bearer <access_token>. */
 const B = require('./_lib/backend');
 const NEXT = ['new', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const CUSTOMER_MAILS = ['received', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const STAMP = { preparing: 'preparing_at', out_for_delivery: 'out_for_delivery_at', delivered: 'delivered_at' };
 const FIELDS = 'id,order_no,created_at,status,name,phone,email,address,unit,postal,delivery_date,notes,items,subtotal,discount,total,payment_intent,paid_at,preparing_at,out_for_delivery_at,delivered_at,staff_notes,emails';
+
+const DELIVERY_FEE = 2000;   // flat S$20 delivery (cents). Keep in step with api/checkout.js.
+const ADD_STATUS = ['new', 'preparing', 'out_for_delivery', 'delivered'];
+const HOURLY_ROOM = 40;      // the database refuses more than 60 new orders an hour (orders_flood_guard); staff stop at 40 so the shop keeps its share
+const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
+
+// An order typed in by staff. Answers { row } ready to save, or { error } in words staff can act on.
+function manualOrder(c, by) {
+  const s = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const lines = [];
+  for (const it of Array.isArray(c.items) ? c.items.slice(0, 50) : []) {
+    const p = byId[it && it.id], qty = Number(it && it.qty);
+    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 500) return { error: 'One of the items is not in the shop any more. Close this form and open it again.' };
+    lines.push({ id: p.id, name: p.name, price: p.price, qty });
+  }
+  if (!lines.length) return { error: 'Add at least one item.' };
+  const cu = {
+    name: s(c.name, 120), phone: s(c.phone, 40), email: s(c.email, 200), address: s(c.address, 300),
+    unit: s(c.unit, 40) || null, postal: s(c.postal, 6), delivery_date: s(c.delivery_date, 10), notes: s(c.notes, 1000) || null,
+  };
+  if (!cu.name) return { error: 'Add the customer’s name.' };
+  if (cu.phone.replace(/\D/g, '').length < 8) return { error: 'Add the customer’s mobile number.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cu.email)) return { error: 'Add the customer’s email address.' };
+  const collect = c.fulfilment === 'collection';
+  if (collect) Object.assign(cu, { address: B.COLLECT, unit: null, postal: '000000' });   // how a collection order is stored
+  else {
+    if (cu.address.length < 3 || cu.address === B.COLLECT) return { error: 'Add the delivery address.' };
+    if (!/^\d{6}$/.test(cu.postal)) return { error: 'Add a 6-digit postal code.' };
+  }
+  // any real day, past or future: these are orders taken elsewhere, so the shop's two-day rule and closed days do not apply
+  if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(Date.parse(cu.delivery_date + 'T00:00:00Z'))) return { error: 'Choose the delivery or collection date.' };
+  const status = ADD_STATUS.includes(c.status) ? c.status : 'new';
+  const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const full = subtotal + (collect ? 0 : DELIVERY_FEE);
+  const paid = c.paid === undefined || c.paid === null || c.paid === '' ? full : Number(c.paid);
+  if (!Number.isInteger(paid) || paid < 0 || paid > full) return { error: `Amount paid must be between S$0 and ${B.money(full)}.` };
+  return { row: {
+    ...cu, status, items: lines, subtotal, total: paid, discount: full - paid, paid_at: new Date().toISOString(),
+    emails: [{ kind: 'manual', by, at: new Date().toISOString() }],   // not an email: marks the order as typed in by staff, and by whom
+  } };
+}
 
 async function signIn(res, grant, body) {
   const r = await B.auth(`/token?grant_type=${grant}`, { body });
@@ -49,6 +91,16 @@ module.exports = async (req, res) => {
       // every paid order (newest 1000): the board, the dashboard and the customer list are all worked out from these
       const orders = await B.db(`/orders?select=${FIELDS}&status=neq.unpaid&order=order_no.desc&limit=1000`);
       return res.status(200).json({ orders });
+    }
+
+    if (b.action === 'create') {
+      const m = manualOrder(b.order || {}, who.email);
+      if (m.error) return res.status(400).json({ error: m.error });
+      const hourAgo = new Date(Date.now() - 3600e3).toISOString();
+      const recent = await B.db(`/orders?select=id&created_at=gt.${encodeURIComponent(hourAgo)}&limit=${HOURLY_ROOM}`);
+      if (recent.length >= HOURLY_ROOM) return res.status(429).json({ error: 'A lot of orders came in this past hour. Wait a little before adding more by hand, so the shop can keep taking orders.' });
+      const made = await B.db(`/orders?select=${FIELDS}`, { method: 'POST', prefer: 'return=representation', body: m.row });
+      return res.status(200).json({ order: made[0] });
     }
 
     const id = encodeURIComponent(String(b.id || ''));
