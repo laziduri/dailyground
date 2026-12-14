@@ -13,7 +13,7 @@
         <a class="btn btn-line" href="/christmas#shop">Back to the shop <span class="arrow" aria-hidden="true"></span></a></section>`;
       return;
     }
-    const xmas = p.id.startsWith('xmas-');
+    const xmas = p.id.startsWith('xmas-'), cny = p.id.startsWith('cny-');
     document.title = `${p.name} — ${p.brand || 'Food Scientist Group'}`;
 
     // what to show: a 360° video first (logs), then photos
@@ -27,8 +27,8 @@
 
     // go-withs: Christmas items recommend the rest of the Christmas range (a different kind first), bakes recommend their category
     const pool = d.products.filter(x => x.id !== p.id && (xmas ? x.id.startsWith('xmas-') : x.cat === p.cat && !x.id.startsWith('xmas-')));
-    const more = xmas ? [...pool.filter(x => x.kind !== p.kind), ...pool.filter(x => x.kind === p.kind)].slice(0, 4) : pool.slice(0, 4);
-    const back = xmas ? ['/christmas#shop', 'Christmas specials'] : ['/christmas#shop', 'Shop all'];
+    const more = xmas || cny ? [...pool.filter(x => x.kind !== p.kind), ...pool.filter(x => x.kind === p.kind)].slice(0, 4) : pool.slice(0, 4);
+    const back = xmas ? ['/christmas#shop', 'Christmas specials'] : cny ? ['/cny#shop', 'New Year shop'] : ['/christmas#shop', 'Shop all'];
 
     main.innerHTML = `
       <section class="pd">

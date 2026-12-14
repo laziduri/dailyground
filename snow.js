@@ -65,7 +65,7 @@
 
   window.xmasSnow = snow;
 
-  if (!reduced && document.body.classList.contains('xmas-page')) {
+  if (!reduced && document.body.classList.contains('xmas-page') && !document.body.classList.contains('cny-page')) {
     const c = document.createElement('canvas');
     c.className = 'x-bgsnow'; c.setAttribute('aria-hidden', 'true');
     document.body.prepend(c);

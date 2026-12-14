@@ -1,0 +1,187 @@
+/* ───────── Chinese New Year look (Two Bakers, 2027) ─────────
+   Loaded after christmas.css. On /cny, and on the product, checkout and thank-you pages when season.js finds the
+   visitor shopping the New Year range (body.cny-page). Lacquer red for the hero, loader, header and footer;
+   rice-paper ivory for the shop, product pages and checkout. Titles in Instrument Serif, title case; reading text
+   and buttons in Jost, sentence case. */
+.cny-page {
+  --red: #8e1b1b; --oxblood: #5a0f12; --cinnabar: #b3262a; --rice: #f4ebdd; --rice-2: #fbf6ee; --gold-c: #d9b46e; --ink-c: #2b1512;
+  --zh: "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+.xmas-page.cny-page {
+  --cream: var(--ink-c); --cream-dim: rgba(43, 21, 18, .68); --gold: var(--red); --gold-soft: var(--cinnabar);
+  --line: rgba(43, 21, 18, .18); --ink: var(--rice);
+  --serif: "Instrument Serif", "Times New Roman", serif;
+  color: var(--ink-c);
+}
+.shop-page.cny-page { background: var(--rice); }
+
+/* type: serif titles in title case, no capitals or wide tracking */
+.xmas-page.cny-page h1, .xmas-page.cny-page h2, .xmas-page.cny-page h3 { font-family: var(--serif); font-weight: 400; text-transform: none; letter-spacing: -.005em; line-height: 1.02; }
+.xmas-page.cny-page em { font-style: italic; }
+.cny-page .btn { text-transform: none; letter-spacing: .01em; font-size: 16px; padding: 16px 30px; }
+.xmas-page.cny-page .btn-solid { background: var(--oxblood); border-color: var(--oxblood); color: var(--rice); }
+.xmas-page.cny-page .btn-solid:hover { background: var(--cinnabar); border-color: var(--cinnabar); }
+.cny-page .btn-line { --btn-line: var(--ink-c); --btn-ink: var(--ink-c); --btn-hover-ink: var(--rice); }
+.cny-page .text-link { text-transform: none; letter-spacing: .01em; font-size: 15px; color: var(--red); }
+.cny-page .eyebrow { text-transform: none; letter-spacing: .01em; font-size: 15px; }
+.cny-page .lede { color: var(--cream-dim); }
+
+/* header and footer in oxblood */
+.cny-page .site-header.is-scrolled { background: rgba(90, 15, 18, .92); border-bottom-color: rgba(217, 180, 110, .22);
+  --cream: var(--rice); --cream-dim: rgba(244, 235, 221, .7); --gold-soft: var(--gold-c); --line: rgba(244, 235, 221, .3); }
+.cny-page .xd-nav a { text-transform: none; letter-spacing: .02em; font-size: 16px; color: var(--rice); }
+.cny-page .xd-footer { background: var(--oxblood); border-top: 1px solid rgba(217, 180, 110, .22); color: var(--rice); }
+.cny-page .xd-footer .fine { color: rgba(244, 235, 221, .6); }
+.ny-foot-goat { width: 74px; height: auto; margin-bottom: -6px; }
+
+/* shop cards: each product photo is a red tile on the ivory page; a slow zoom on hover, nothing turns */
+.cny-page .shop-card { background: transparent; box-shadow: none; padding: 0; }
+.cny-page .shop-stage { overflow: hidden; border-radius: 4px; background: var(--red); margin-bottom: 18px; }
+.cny-page .shop-stage::before { display: none; }
+.xmas-page.cny-page .shop-stage img { width: 100%; height: 100%; object-fit: cover; filter: none; background: none; transition: transform 1.4s var(--ease); }
+.cny-page .shop-card:hover .shop-stage img { transform: scale(1.04); }
+.xmas-page.cny-page .shop-card h2 { font-size: clamp(23px, 1.75vw, 28px); line-height: 1.08; letter-spacing: 0; }
+.xmas-page.cny-page .shop-price { font-family: var(--sans); font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--ink-c); }
+.xmas-page.cny-page .shop-card p { font-size: 15px; color: var(--cream-dim); }
+.cny-page .shop-add { top: 12px; right: 12px; color: var(--rice); background: rgba(90, 15, 18, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cny-page .shop-card:hover .shop-add { border-color: rgba(244, 235, 221, .5); color: var(--rice); }
+.cny-page .shop-add:hover { background: var(--rice); color: var(--ink-c) !important; border-color: var(--rice) !important; }
+.cny-page .shop-add.is-added { background: var(--gold-c); color: var(--ink-c) !important; border-color: var(--gold-c) !important; }
+
+/* the bag drawer on ivory */
+.cny-page .cart.is-open { background: rgba(43, 21, 18, .45); }
+.cny-page .cart-panel { background: var(--rice-2); border-left-color: var(--line); }
+.cny-page .cart-head, .cny-page .cart-foot { border-color: var(--line); }
+.cny-page .cart-line { border-bottom-color: var(--line); }
+.cny-page .cart-line img { object-fit: cover; background: var(--red); }
+.cny-page .cart-remove { color: var(--cream-dim); text-transform: none; letter-spacing: .01em; font-size: 13px; }
+.cny-page .cart-note { color: var(--cream-dim); }
+.cny-page .cart-sub { text-transform: none; letter-spacing: .01em; font-size: 15px; }
+.cny-page .cart-close:hover { background: rgba(43, 21, 18, .06); }
+
+/* ───────── /cny: loader ───────── */
+.nl { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; }
+.nl.is-open { pointer-events: none; }
+.nl-door { position: absolute; top: 0; bottom: 0; width: 50.2%; background: var(--red) url("assets/cny/clouds.webp") 0 50% / max(100vw, 178vh) auto no-repeat; transition: transform 1.3s cubic-bezier(.7, 0, .2, 1); }
+.nl-l { left: 0; }
+.nl-r { right: 0; background-position: 100% 50%; }
+.nl-l::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; background: linear-gradient(transparent, rgba(217, 180, 110, .8) 30%, rgba(217, 180, 110, .8) 70%, transparent); }
+.nl.is-open .nl-l { transform: translateX(-101%); }
+.nl.is-open .nl-r { transform: translateX(101%); }
+.nl-mid { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(18px, 3vh, 26px); text-align: center; color: var(--rice); transition: opacity .45s ease; }
+.nl.is-open .nl-mid { opacity: 0; }
+.nl-goat { width: min(230px, 52vw); height: auto; clip-path: inset(0 100% 0 0); transition: clip-path 1.9s cubic-bezier(.45, 0, .2, 1) .25s; }
+.nl-tb { width: min(150px, 40vw); height: auto; opacity: 0; transition: opacity 1s ease 1.5s; }
+.nl-title { margin: 0; font-family: var(--serif); font-size: clamp(22px, 3.2vw, 30px); line-height: 1.2; opacity: 0; transform: translateY(8px); transition: opacity 1s ease 1.8s, transform 1.1s var(--ease) 1.8s; }
+.nl-title span { font-family: var(--zh); font-size: .78em; color: var(--gold-c); margin: 0 .35em; letter-spacing: .12em; }
+.nl.is-in .nl-goat { clip-path: inset(0 0 0 0); }
+.nl.is-in .nl-tb, .nl.is-in .nl-title { opacity: 1; transform: none; }
+
+/* ───────── /cny: hero, four scenes on lacquer red ───────── */
+.ny { position: relative; display: grid; min-height: 100svh; background: var(--red); color: var(--rice); overflow: hidden; }
+.ny-scene { grid-area: 1 / 1; position: relative; display: grid; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.ny-scene.is-active { opacity: 1; visibility: visible; z-index: 1; transition: opacity 1s ease .3s; }
+.ny-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 55%; transform: scale(1.06); transition: transform 0s linear .7s; }
+.is-active .ny-bg { transform: none; transition: transform 9s cubic-bezier(.2, .5, .3, 1); }
+.ny-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(70, 10, 12, .5) 0%, rgba(70, 10, 12, .22) 32%, rgba(70, 10, 12, 0) 56%); }
+.ny-copy { position: relative; z-index: 2; align-self: center; box-sizing: content-box; width: min(480px, 35vw); padding: 150px 0 130px var(--pad); }
+/* the cookie jars stand further right in their photo: keep the right edge in view when the photo is cropped */
+.ny-scene[data-scene="cookies"] .ny-bg { object-position: 100% 55%; }
+.ny-copy > * { opacity: 0; transform: translateY(16px); transition: opacity 0s linear .6s, transform 0s linear .6s; }
+.is-active .ny-copy > * { opacity: 1; transform: none; transition: opacity .8s ease calc(var(--n, 0) * 110ms + 700ms), transform .9s var(--ease) calc(var(--n, 0) * 110ms + 700ms); }
+.ny-copy > :nth-child(2) { --n: 1; } .ny-copy > :nth-child(3) { --n: 2; } .ny-copy > :nth-child(4) { --n: 3; } .ny-copy > :nth-child(5) { --n: 4; }
+.ny-brand { display: block; width: 150px; height: auto; margin: 0 0 28px; }
+.xmas-page.cny-page .ny-title { font-size: clamp(48px, 4.7vw, 82px); line-height: .98; letter-spacing: -.01em; color: var(--rice); margin: 0 0 26px; }
+.ny-line { font-size: 17px; line-height: 1.55; color: rgba(244, 235, 221, .86); max-width: 27em; margin: -6px 0 24px; }
+.ny-items { list-style: none; margin: 0 0 30px; padding: 0; border-top: 1px solid rgba(244, 235, 221, .28); }
+.ny-items a { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid rgba(244, 235, 221, .28); font-size: 17px; color: var(--rice); transition: padding .35s var(--ease); }
+.ny-items i { font-style: normal; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.ny-items a:hover { padding-left: 8px; }
+.ny-more { display: inline-flex; align-items: center; gap: 14px; padding: 15px 26px; border: 1px solid rgba(244, 235, 221, .6); border-radius: 6px; font-size: 16px; color: var(--rice); transition: background .35s, color .35s, border-color .35s; }
+.ny-more:hover { background: var(--rice); color: var(--oxblood); border-color: var(--rice); }
+.ny-more .arrow { background: currentColor; }
+
+/* the four lines: the current one fills while its scene shows */
+.ny-dots { position: absolute; z-index: 3; left: var(--pad); bottom: 42px; display: flex; gap: 10px; }
+.ny-dots button { position: relative; width: 46px; height: 22px; cursor: pointer; }
+.ny-dots button::before, .ny-dots button::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; }
+.ny-dots button::before { background: rgba(244, 235, 221, .3); }
+.ny-dots button::after { background: var(--rice); transform: scaleX(0); transform-origin: left; }
+.ny-dots button.is-active::after { animation: nyfill var(--hold, 7500ms) linear forwards; }
+.ny.is-held .ny-dots button.is-active::after { animation-play-state: paused; }
+.ny-dots button:focus-visible { outline: 2px solid var(--rice); outline-offset: 2px; }
+@keyframes nyfill { to { transform: scaleX(1); } }
+
+/* ───────── /cny: the shop on rice paper ───────── */
+.ns { max-width: 1360px; margin: 0 auto; padding: clamp(84px, 12vh, 140px) var(--pad) clamp(90px, 12vh, 130px); }
+.ns-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 60px; align-items: end; margin-bottom: clamp(40px, 6vh, 64px); }
+.xmas-page.cny-page .ns-head h2 { font-size: clamp(44px, 4.6vw, 76px); margin: 0; }
+.ns-head .lede { font-size: 17px; line-height: 1.6; max-width: 34em; margin: 0; }
+.ns-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(40px, 5vh, 60px) clamp(18px, 2.4vw, 34px); }
+.ns-notes { margin-top: clamp(56px, 8vh, 84px); padding-top: 26px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 16px; color: var(--cream-dim); }
+.ns-notes p { margin: 0; }
+.ns-notes a { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ───────── shared shop pages in the New Year look ───────── */
+/* product page */
+.cny-page .pd-main { background: var(--red); box-shadow: none; border-radius: 4px; }
+.cny-page .pd-main img { object-fit: cover; }
+.cny-page .pd-thumbs button { background: var(--red); box-shadow: none; border-radius: 4px; overflow: hidden; }
+.cny-page .pd-thumbs button[aria-pressed="true"], .cny-page .pd-thumbs button:hover { box-shadow: 0 0 0 2px var(--ink-c); }
+.cny-page .pd-thumbs img { object-fit: cover; }
+.xmas-page.cny-page .pd-info h1 { font-size: clamp(44px, 4.4vw, 74px); }
+.xmas-page.cny-page .pd-price { border-color: var(--line); color: var(--ink-c); font-size: clamp(30px, 2.6vw, 40px); }
+.xmas-page.cny-page .pd-price i { text-transform: none; letter-spacing: .01em; font-size: 15px; color: var(--cream-dim); }
+.cny-page .pd-fine { color: var(--cream-dim); }
+.cny-page .pd-buy .cart-qty { border-color: var(--line); }
+
+/* checkout */
+.cny-page .co-field > span { text-transform: none; letter-spacing: .01em; font-size: 14px; }
+.cny-page .co-form legend { text-transform: none; letter-spacing: 0; font-size: 30px; }
+.cny-page .co-field input, .cny-page .co-field textarea { background: var(--rice-2); border-color: rgba(43, 21, 18, .22); color: var(--ink-c); }
+.cny-page .co-field input::placeholder, .cny-page .co-field textarea::placeholder { color: rgba(43, 21, 18, .38); }
+.cny-page .co-field input:focus, .cny-page .co-field textarea:focus { border-color: var(--ink-c); background: #fff; }
+.cny-page .co-field input[type="date"] { color-scheme: light; }
+.cny-page .co-field input[aria-invalid="true"] { border-color: var(--cinnabar); }
+.cny-page .co-msg, .cny-page .co-hint.is-bad { color: var(--cinnabar); }
+.cny-page .co-fine { color: var(--cream-dim); }
+.cny-page .co-sum { background: var(--rice-2); border-color: var(--line); }
+.xmas-page.cny-page .co-sum h2 { text-transform: none; font-size: 30px; }
+.cny-page .co-line { border-bottom-color: var(--line); }
+.cny-page .co-line img { object-fit: cover; background: var(--red); }
+.cny-page .co-total { color: var(--ink-c); border-top-color: var(--line); text-transform: none; letter-spacing: .01em; font-size: 15px; }
+.cny-page .co-sum .cart-empty a { color: var(--red); }
+.cny-page .co-choice label > span { border-color: rgba(43, 21, 18, .22); background: var(--rice-2); }
+.cny-page .co-choice input:checked + span { border-color: var(--ink-c); background: rgba(142, 27, 27, .06); }
+.cny-page .co-choice input:focus-visible + span { outline-color: var(--ink-c); }
+
+/* thank-you page */
+.cny-page .thanks .fsg-mark, .cny-page .tk-mark, .cny-page .tk-ref { color: var(--ink-c) !important; }
+.cny-page .thanks strong { color: var(--ink-c) !important; }
+.cny-page .thanks p { color: var(--cream-dim); }
+
+/* ───────── phones and tablets ───────── */
+@media (max-width: 1024px) {
+  .ny { min-height: 0; }
+  .ny-scene { grid-template-rows: auto 1fr; }
+  .ny-scene::after { background: none; }
+  .ny-bg { position: relative; inset: auto; height: 50svh; min-height: 300px; object-position: 72% 50%; }
+  .ny-copy { width: auto; box-sizing: border-box; padding: 26px var(--pad) 96px; align-self: start; }
+  .ny-brand { width: 124px; margin-bottom: 18px; }
+  .xmas-page.cny-page .ny-title { font-size: clamp(40px, 10.5vw, 60px); margin-bottom: 20px; }
+  .ny-dots { bottom: 36px; }
+}
+@media (max-width: 900px) {
+  .ns-head { grid-template-columns: minmax(0, 1fr); }
+  .ns-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .ns-grid { gap: 34px 14px; }
+  .xmas-page.cny-page .shop-card h2 { font-size: 21px; }
+  .xmas-page.cny-page .shop-card p { font-size: 14px; }
+  .cny-page .shop-add { width: 38px; height: 38px; top: 8px; right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-bg, .ny-copy > * { transform: none !important; opacity: 1; transition: none !important; }
+  .ny-dots button.is-active::after { animation: none; transform: scaleX(1); }
+}

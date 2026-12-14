@@ -1,8 +1,9 @@
 {
  "currency": "sgd",
- "note": "Daily Ground Christmas specials. price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser.",
+ "note": "Christmas specials (xmas- ids) and Two Bakers Chinese New Year (cny- ids). price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser.",
  "categories": [
-  "Christmas"
+  "Christmas",
+  "Chinese New Year"
  ],
  "products": [
   {
@@ -164,6 +165,141 @@
    "brand": "Daily Ground",
    "kind": "feast",
    "serves": "A la carte"
+  },
+  {
+   "id": "cny-huat-box",
+   "name": "HUAT Box",
+   "cat": 1,
+   "price": 8800,
+   "desc": "Four of our best-selling New Year cookies in one round gift box. Best for gifting. Made to huat.",
+   "img": "assets/cny/p-huat.webp",
+   "brand": "Two Bakers",
+   "kind": "gift",
+   "serves": "Gift box of four",
+   "gallery": [
+    "assets/cny/p-huat.webp",
+    "assets/cny/c-huat.webp"
+   ]
+  },
+  {
+   "id": "cny-pineapple-tart",
+   "name": "Signature Pineapple Tart",
+   "cat": 1,
+   "price": 2800,
+   "desc": "The classic, done properly. Buttery, crumbly pastry hugging slow-cooked pineapple jam: sweet, tangy, and full of that “ong lai” prosperity.",
+   "img": "assets/cny/p-tart.webp",
+   "brand": "Two Bakers",
+   "kind": "pineapple",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-tart.webp",
+    "assets/cny/c-tart.webp"
+   ]
+  },
+  {
+   "id": "cny-pineapple-ball",
+   "name": "Signature Pineapple Ball",
+   "cat": 1,
+   "price": 2800,
+   "desc": "Our slow-cooked pineapple jam wrapped whole in buttery, crumbly pastry. Sweet, tangy, and full of that “ong lai” prosperity.",
+   "img": "assets/cny/p-ball.webp",
+   "brand": "Two Bakers",
+   "kind": "pineapple",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-ball.webp",
+    "assets/cny/c-ball.webp"
+   ]
+  },
+  {
+   "id": "cny-sea-salt-coffee-butter-cookies",
+   "name": "Sea Salt Coffee Butter Cookies",
+   "cat": 1,
+   "price": 2680,
+   "desc": "Bold espresso meets buttery richness, finished with a whisper of sea salt. Crisp on the edge, melt-in-the-mouth inside: the one for coffee lovers.",
+   "img": "assets/cny/p-coffee.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-coffee.webp",
+    "assets/cny/c-coffee.webp"
+   ]
+  },
+  {
+   "id": "cny-jasmine-butter-cookies",
+   "name": "Jasmine Butter Cookies",
+   "cat": 1,
+   "price": 2680,
+   "desc": "Delicate, floral and impossibly fragrant. Real jasmine folded into premium French butter for a light, elegant cookie that tastes like spring.",
+   "img": "assets/cny/p-jasmine.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-jasmine.webp",
+    "assets/cny/c-jasmine.webp"
+   ]
+  },
+  {
+   "id": "cny-hazelnut-butter-cookies",
+   "name": "Hazelnut Butter Cookies",
+   "cat": 1,
+   "price": 2680,
+   "desc": "Deep-roasted hazelnuts and golden butter. Rich, toasty and dangerously addictive.",
+   "img": "assets/cny/p-hazelnut.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-hazelnut.webp",
+    "assets/cny/c-hazelnut.webp"
+   ]
+  },
+  {
+   "id": "cny-orange-earl-grey-butter-cookies",
+   "name": "Orange Earl Grey Butter Cookies",
+   "cat": 1,
+   "price": 2680,
+   "desc": "Orange peel meets the bergamot warmth of Earl Grey tea, wrapped in silky butter. A sophisticated tea-time favourite.",
+   "img": "assets/cny/p-earlgrey.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-earlgrey.webp",
+    "assets/cny/c-earlgrey.webp"
+   ]
+  },
+  {
+   "id": "cny-almond-cookies",
+   "name": "Almond Cookies (Vegan)",
+   "cat": 1,
+   "price": 2680,
+   "desc": "Crunchy, nutty and completely plant-based. Made with roasted almonds and premium canola oil: no dairy, no compromise on flavour.",
+   "img": "assets/cny/p-almond.webp",
+   "brand": "Two Bakers",
+   "kind": "cookie",
+   "serves": "One jar",
+   "gallery": [
+    "assets/cny/p-almond.webp",
+    "assets/cny/c-almond.webp"
+   ]
+  },
+  {
+   "id": "cny-charcoal-egg-roll",
+   "name": "Charcoal Baked Egg Roll",
+   "cat": 1,
+   "price": 2480,
+   "desc": "Light, shatteringly crisp egg rolls with a subtle charcoal smokiness and a deep, caramelised sweetness. Rolled by hand, baked fresh.",
+   "img": "assets/cny/p-eggroll.webp",
+   "brand": "Two Bakers",
+   "kind": "eggroll",
+   "serves": "One tin",
+   "gallery": [
+    "assets/cny/p-eggroll.webp",
+    "assets/cny/c-eggroll.webp"
+   ]
   }
  ]
 }

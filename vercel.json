@@ -9,6 +9,16 @@
       "source": "/christmas/",
       "destination": "/christmas",
       "permanent": false
+    },
+    {
+      "source": "/cny/",
+      "destination": "/cny",
+      "permanent": false
+    },
+    {
+      "source": "/chinese-new-year",
+      "destination": "/cny",
+      "permanent": false
     }
   ],
   "rewrites": [

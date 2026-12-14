@@ -15,8 +15,8 @@
   const min = new Date(sgToday.getTime() + 2 * 86400e3), max = new Date(sgToday.getTime() + 120 * 86400e3);
   date.min = iso(min); date.max = iso(max);
   // days with no delivery or collection (kitchen closed); the server checks these too
-  const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01'];
-  const CLOSED_TEXT = '24–26 December, 31 December and 1 January';
+  const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08'];
+  const CLOSED_TEXT = '24–26 December, 31 December, 1 January and 5–8 February';
   while (CLOSED.includes(iso(min))) min.setTime(min.getTime() + 86400e3);   // the earliest open day
   date.min = iso(min);
   const earliest = min.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

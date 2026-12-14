@@ -140,6 +140,8 @@ const orderBlock = o => `
     </td></tr></table>`;
 const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
+const isCny = o => (o.items || []).some(l => String(l.id || '').startsWith('cny-'));
+const thanksFor = o => isCny(o) ? 'Thank you for choosing Two Bakers, and happy Lunar New Year.' : 'Thank you for choosing Daily Ground, and merry Christmas.';
 
 const MAIL = {
   // to the customer, once payment arrives
@@ -170,12 +172,12 @@ const MAIL = {
   }),
   delivered: (o, site) => isCollect(o) ? {
     subject: `Collected: your order ${orderRef(o)}`,
-    html: layout(site, 'Thank you for collecting', `Hi ${first(o)}, your order has been collected. Thank you for choosing Daily Ground, and merry Christmas.`, orderBlock(o)),
-    text: `Hi ${o.name}, your order has been collected. Thank you for choosing Daily Ground, and merry Christmas.\n\n${orderText(o)}`,
+    html: layout(site, 'Thank you for collecting', `Hi ${first(o)}, your order has been collected. ${thanksFor(o)}`, orderBlock(o)),
+    text: `Hi ${o.name}, your order has been collected. ${thanksFor(o)}\n\n${orderText(o)}`,
   } : ({
     subject: `Delivered: your order ${orderRef(o)}`,
-    html: layout(site, 'Your order has been delivered', `Hi ${first(o)}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.`, orderBlock(o)),
-    text: `Hi ${o.name}, your order has been delivered. Thank you for choosing Daily Ground, and merry Christmas.\n\n${orderText(o)}`,
+    html: layout(site, 'Your order has been delivered', `Hi ${first(o)}, your order has been delivered. ${thanksFor(o)}`, orderBlock(o)),
+    text: `Hi ${o.name}, your order has been delivered. ${thanksFor(o)}\n\n${orderText(o)}`,
   }),
   delivered_notify: (o, site) => ({
     subject: `${isCollect(o) ? 'Collected' : 'Delivered'}: ${orderRef(o)} · ${o.name}`,
