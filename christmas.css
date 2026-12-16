@@ -280,6 +280,13 @@
 .co-choice input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 #coAddr[hidden] { display: none; }
 .co-hint.is-bad { color: #e8a27c; }
+/* self collection: where to collect, with a line link that opens Google Maps */
+.co-collect[hidden] { display: none; }
+.co-collect { margin: -4px 0 18px; padding: 16px 18px 14px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; background: rgba(255, 255, 255, .04); }
+.co-collect-label { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--cream-dim); margin-bottom: 6px; }
+.co-collect-addr { font-size: 16px; line-height: 1.45; color: #fff; }
+.co-map { margin-top: 14px; }   /* the site's line link (.text-link with its arrow) */
+.co-collect .co-hint { margin: 12px 0 0; }
 
 /* ── Food Scientist Group: the group's wordmark in the header and footer; each brand keeps its own logo on its photos ── */
 .fsg-mark { display: inline-flex; flex-direction: column; align-items: center; font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 400; font-size: 14px; letter-spacing: .34em; text-transform: uppercase; line-height: 1; color: #fff; white-space: nowrap; padding-left: .34em; }
