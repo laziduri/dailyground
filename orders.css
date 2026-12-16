@@ -237,3 +237,40 @@ textarea.field { width: 100%; resize: vertical; min-height: 70px; }
 .mail-tip { margin-top: 12px; font-size: 12.5px; color: var(--dim-2); }
 .mail-tip b { color: var(--dim); font-weight: 500; }
 .sublinks button.link { color: var(--blue); }
+
+/* ── printing one order (Print in the order sheet, or ⌘P while one is open): only the order form goes on paper ── */
+.sheet-head .btn { flex: none; }
+.print { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body { min-height: 0; overflow: visible !important; }
+  body.print-order > *:not(.print) { display: none !important; }
+  body.print-order .print { display: block; }
+}
+.print { font-family: var(--font); font-size: 10.5pt; line-height: 1.4; color: #000; }
+.pf-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 6pt 14pt; padding-bottom: 8pt; border-bottom: 2pt solid #000; }
+.pf-brand { font-size: 9.5pt; color: #444; }
+.pf-head h1 { font-size: 26pt; line-height: 1.05; letter-spacing: -.01em; margin-top: 2pt; }
+.pf-how { font-size: 13pt; font-weight: 700; border: 1.5pt solid #000; border-radius: 4pt; padding: 3pt 9pt; }
+.pf-cancelled { margin-top: 10pt; font-size: 13pt; font-weight: 700; text-decoration: underline; }
+.pf-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4pt 14pt; margin: 12pt 0 14pt; font-size: 11pt; }
+.pf-kv dt { color: #555; }
+.pf-kv dd { word-break: break-word; }
+.pf-items { width: 100%; border-collapse: collapse; font-size: 11pt; }
+.pf-items th { padding: 0 5pt 4pt; border-bottom: 1.2pt solid #000; color: #555; font-size: 9pt; font-weight: 600; }
+.pf-items td { padding: 6pt 5pt; border-bottom: .6pt solid #bbb; vertical-align: baseline; }
+.pf-items tr { cursor: auto; break-inside: avoid; }
+.pf-items tr:hover { background: none; }
+.pf-items .pf-tick { width: 1%; padding-right: 2pt; }
+.pf-box { display: inline-block; width: 10pt; height: 10pt; border: 1pt solid #000; border-radius: 1.5pt; vertical-align: -1pt; }
+.pf-items .pf-qty { width: 1%; font-weight: 700; font-size: 12pt; }
+.pf-items tfoot td { border-bottom: 0; padding: 3pt 5pt; color: #333; }
+.pf-items tfoot td:first-child { text-align: right; }
+.pf-items tfoot tr:first-child td { padding-top: 8pt; }
+.pf-items .pf-sum td { color: #000; font-weight: 700; font-size: 12pt; padding-top: 6pt; }
+.pf-items .pf-sum td:last-child { border-top: 1.2pt solid #000; }
+.pf-note { margin-top: 12pt; border: 1pt solid #000; border-radius: 4pt; padding: 6pt 9pt; break-inside: avoid; }
+.pf-note h2 { font-size: 9pt; font-weight: 600; color: #555; margin-bottom: 2pt; }
+.pf-note p { font-size: 11pt; white-space: pre-line; }
+.pf-foot { margin-top: 14pt; font-size: 8.5pt; color: #555; }

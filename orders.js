@@ -10,6 +10,7 @@
   const money = c => `S$${((c || 0) / 100).toFixed(2)}`;
   const KEY = 'dg-orders-session', VIEW_KEY = 'dg-orders-view';
   const COLLECT = 'Self collection';
+  const COLLECT_AT = 'Daily Ground Cafe, 619D Bukit Timah Road, Singapore 269724';
   const isCollect = o => o.address === COLLECT;
   const fee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
   const live = o => o.status !== 'cancelled';
@@ -319,6 +320,47 @@
     }).catch(() => {});
   }
 
+  /* ── print one order: a plain black-on-white form for the kitchen, A4 or a receipt printer.
+     Print in the order sheet fills it and opens the print dialog; ⌘P with an order open prints the same.
+     With no order open, ⌘P prints the page as before. ── */
+  function fillPrint() {
+    const o = sheetFor && sheetFor.type === 'order' && orders.find(x => x.id === sheetFor.id);
+    document.body.classList.toggle('print-order', !!o);
+    if (!o) { $('#printForm').innerHTML = ''; return false; }
+    const box = $('#staffNote');   // the kitchen note as typed, even before it has saved
+    const kitchen = box && box.dataset.id === o.id ? box.value.trim() : (o.staff_notes || '');
+    const manual = (o.emails || []).find(m => m.kind === 'manual');
+    const total = (name, value, cls = '') => `<tr class="${cls}"><td colspan="3">${name}</td><td class="num">${value}</td></tr>`;
+    $('#printForm').innerHTML = `
+      <header class="pf-head">
+        <div><p class="pf-brand">Food Scientist Group</p><h1>DG-${esc(o.order_no)}</h1></div>
+        <p class="pf-how">${isCollect(o) ? 'Self collection' : 'Delivery'}</p>
+      </header>
+      ${o.status === 'cancelled' ? '<p class="pf-cancelled">This order was cancelled</p>' : ''}
+      <dl class="pf-kv">
+        <dt>Date</dt><dd><b>${esc(fmtDay(o.delivery_date, { weekday: 'long', month: 'long', year: 'numeric' }))}</b></dd>
+        <dt>${isCollect(o) ? 'Collect at' : 'Deliver to'}</dt><dd>${esc(isCollect(o) ? COLLECT_AT : addr(o))}</dd>
+        <dt>Customer</dt><dd>${esc(o.name)}</dd>
+        <dt>Mobile</dt><dd>${esc(o.phone)}</dd>
+        <dt>Email</dt><dd>${esc(o.email)}</dd>
+      </dl>
+      <table class="pf-items">
+        <thead><tr><th class="pf-tick"></th><th class="num">Qty</th><th>Item</th><th class="num">Amount</th></tr></thead>
+        <tbody>${(o.items || []).map(l => `<tr><td class="pf-tick"><span class="pf-box"></span></td><td class="num pf-qty">${esc(l.qty)}</td><td>${esc(l.name)}</td><td class="num">${money(l.price * l.qty)}</td></tr>`).join('')}</tbody>
+        <tfoot>
+          ${total('Subtotal', money(o.subtotal))}
+          ${fee(o) ? total('Delivery', money(fee(o))) : ''}
+          ${o.discount ? total(manual ? 'Not charged' : 'Promo code', `−${money(o.discount)}`) : ''}
+          ${total('Paid', money(o.total), 'pf-sum')}
+        </tfoot>
+      </table>
+      ${o.notes ? `<section class="pf-note"><h2>Customer note</h2><p>${esc(o.notes)}</p></section>` : ''}
+      ${kitchen ? `<section class="pf-note"><h2>Kitchen note</h2><p>${esc(kitchen)}</p></section>` : ''}
+      <p class="pf-foot">${esc(label(o.status, o))}${o.paid_at ? ` · ${manual ? 'Added' : 'Paid'} ${esc(fmtTime(o.paid_at))}` : ''} · Printed ${esc(fmtTime(new Date().toISOString()))}</p>`;
+    return true;
+  }
+  addEventListener('beforeprint', fillPrint);
+
   /* ── side sheet: one customer ── */
   function openCustomer(key) {
     const c = customers().find(x => x.key === key); if (!c) return;
@@ -428,7 +470,7 @@
   // closing a half-filled form asks first
   const keepForm = () => sheetFor && sheetFor.type === 'new' && $('#newForm') && 'dirty' in $('#newForm').dataset && !confirm('Close without adding this order?');
 
-  function showSheet() { $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
+  function showSheet() { $('#sheetPrint').hidden = !(sheetFor && sheetFor.type === 'order'); $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
   function closeSheet() { $('#sheet').hidden = true; document.body.style.overflow = ''; sheetFor = null; }
   function reopenSheet() {
     if (!sheetFor || sheetFor.type === 'new') return;   // a form being filled in is never redrawn
@@ -473,6 +515,7 @@
   /* ── clicks ── */
   document.addEventListener('click', e => {
     const t = e.target;
+    if (t.closest('[data-print]')) { if (fillPrint()) window.print(); return; }
     if (t.closest('[data-close]')) return keepForm() ? undefined : closeSheet();
     const mv = t.closest('[data-move]');
     if (mv) { e.stopPropagation(); const o = orders.find(x => x.id === mv.dataset.id); if (o) move(o, mv.dataset.move, mv); return; }
