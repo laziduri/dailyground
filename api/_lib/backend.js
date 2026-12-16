@@ -105,6 +105,9 @@ const itemsTable = o => (o.items || []).map(l => `
 const itemsText = o => (o.items || []).map(l => `${l.qty} x ${l.name}  ${money(l.price * l.qty)}`).join('\n');
 // Self-collection orders are saved with address "Self collection" (and postal 000000), so no database change is needed.
 const COLLECT = 'Self collection';
+// where self-collection orders are picked up, shown in every order email (and on the checkout page)
+const COLLECT_AT = 'Daily Ground Cafe, 619D Bukit Timah Road, Singapore 269724';
+const COLLECT_MAP = 'https://www.google.com/maps/search/?api=1&query=Daily+Ground+Cafe+619D+Bukit+Timah+Road+Singapore+269724';
 const isCollect = o => o && o.address === COLLECT;
 const fullAddress = o => isCollect(o) ? COLLECT : [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
 const deliveryFee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
@@ -134,11 +137,11 @@ const orderBlock = o => `
     <tr><td style="padding:16px 18px">
       <strong>Order</strong> ${esc(orderRef(o))}<br>
       <strong>${how(o)}</strong> ${esc(longDate(o.delivery_date))}<br>
-      ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
+      ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br><strong>At</strong> ${esc(COLLECT_AT)} · <a href="${COLLECT_MAP}" style="color:#111">Open in Google Maps</a><br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
       <strong>Mobile</strong> ${esc(o.phone)}
       ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
     </td></tr></table>`;
-const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAt ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
 const isCny = o => (o.items || []).some(l => String(l.id || '').startsWith('cny-'));
 const thanksFor = o => isCny(o) ? 'Thank you for choosing Two Bakers, and happy Lunar New Year.' : 'Thank you for choosing Daily Ground, and merry Christmas.';
@@ -163,8 +166,8 @@ const MAIL = {
   }),
   out_for_delivery: (o, site) => isCollect(o) ? {
     subject: `Your order ${orderRef(o)} is ready for collection`,
-    html: layout(site, 'Ready for collection', `Hi ${first(o)}, your order is packed and ready for you to collect. Reply to this email or message us if you need the collection details again.`, orderBlock(o)),
-    text: `Hi ${o.name}, your order is packed and ready for you to collect.\n\n${orderText(o)}`,
+    html: layout(site, 'Ready for collection', `Hi ${first(o)}, your order is packed and ready for you to collect at ${esc(COLLECT_AT)}. Reply to this email or message us if you need anything.`, orderBlock(o)),
+    text: `Hi ${o.name}, your order is packed and ready for you to collect at ${COLLECT_AT}.\n\n${orderText(o)}`,
   } : ({
     subject: `Your order ${orderRef(o)} is on its way`,
     html: layout(site, 'Your order is on its way', `Hi ${first(o)}, your order has left the kitchen and is on its way to ${esc(fullAddress(o))}.`, orderBlock(o)),
