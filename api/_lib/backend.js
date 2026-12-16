@@ -137,11 +137,11 @@ const orderBlock = o => `
     <tr><td style="padding:16px 18px">
       <strong>Order</strong> ${esc(orderRef(o))}<br>
       <strong>${how(o)}</strong> ${esc(longDate(o.delivery_date))}<br>
-      ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br><strong>At</strong> ${esc(COLLECT_AT)} · <a href="${COLLECT_MAP}" style="color:#111">Open in Google Maps</a><br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
+      ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br><strong>Address</strong> ${esc(COLLECT_AT)} · <a href="${COLLECT_MAP}" style="color:#111">Open in Google Maps</a><br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
       <strong>Mobile</strong> ${esc(o.phone)}
       ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
     </td></tr></table>`;
-const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAt ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAddress ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
 const isCny = o => (o.items || []).some(l => String(l.id || '').startsWith('cny-'));
 const thanksFor = o => isCny(o) ? 'Thank you for choosing Two Bakers, and happy Lunar New Year.' : 'Thank you for choosing Daily Ground, and merry Christmas.';
