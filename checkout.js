@@ -16,6 +16,7 @@
   date.min = iso(min); date.max = iso(max);
   // days with no delivery or collection (kitchen closed); the server checks these too
   const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08'];
+  const DELIVERY_HOURS = '9am and 5pm';   // deliveries arrive in this window; shown under the delivery date
   const CLOSED_TEXT = '24–26 December, 31 December, 1 January and 5–8 February';
   while (CLOSED.includes(iso(min))) min.setTime(min.getTime() + 86400e3);   // the earliest open day
   date.min = iso(min);
@@ -27,7 +28,7 @@
     $('#coDateHint').textContent = v && CLOSED.includes(v)
       ? `Sorry, we're closed on ${words(v)}. No delivery or collection on ${CLOSED_TEXT}.`
       : v && v >= date.min && v <= date.max
-        ? `${kind[0].toUpperCase() + kind.slice(1)} on ${words(v)}.`
+        ? `${kind[0].toUpperCase() + kind.slice(1)} on ${words(v)}${collecting() ? '' : `, between ${DELIVERY_HOURS}`}.`
         : `Orders need two days. The earliest ${kind} is ${earliest}. Closed ${CLOSED_TEXT}.`;
     $('#coDateHint').classList.toggle('is-bad', !!v && CLOSED.includes(v));
   };
