@@ -5,7 +5,7 @@
   const { money, esc } = FSG;
   const form = $('#coForm'), pay = $('#coPay'), msg = $('#coMsg'), date = $('#coDate');
   const SAVE = 'dg-details';
-  const DELIVERY_FEE = 2000;   // flat S$20 (cents); the server charges the same
+  const DELIVERY_FEE = 2000;   // flat S$20 (cents); the server charges the same. New Year offers (FSG.deal in bag.js) can waive it
   const collecting = () => form.elements.fulfilment.value === 'collection';
   $('#year').textContent = new Date().getFullYear();
 
@@ -52,10 +52,18 @@
         </div>
         <span class="co-price">${money(l.price * l.qty)}</span>
       </li>`).join('') : '<li class="cart-empty">Your bag is empty. <a href="/christmas#shop">Back to the shop</a></li>';
-    const fee = ls.length && !collecting() ? DELIVERY_FEE : 0;
+    // New Year offers: the early bird saving comes off the items; free delivery drops the S$20 (the server does the same sums)
+    const d = FSG.deal(ls);
+    const fee = ls.length && !collecting() && !d.freeDelivery ? DELIVERY_FEE : 0;
+    $('#coDealRow').hidden = !d.early;
+    $('#coDealName').textContent = `Early bird ${d.percent}% off`;
+    $('#coDeal').textContent = `−${money(d.early)}`;
+    $('#coDelFee').textContent = d.freeDelivery ? 'Free for this order' : 'S$20 flat';
     $('#coFeeName').textContent = collecting() ? 'Self collection' : 'Delivery';
     $('#coFee').textContent = fee ? money(fee) : 'Free';
-    $('#coTotal').textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0) + fee);
+    $('#coTotal').textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0) - d.early + fee);
+    const hint = FSG.dealHint(d, { delivery: !collecting() });
+    $('#coDealHint').hidden = !hint; $('#coDealHint').innerHTML = hint;
     pay.disabled = !ls.length;
   };
   document.addEventListener('fsg:bag', e => paint(e.detail));

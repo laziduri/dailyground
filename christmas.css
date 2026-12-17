@@ -260,6 +260,8 @@
 .co-price { font-size: 15px; white-space: nowrap; }
 .co-sum .cart-empty a { color: #fff; text-decoration: underline; }
 .co-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--cream-dim); padding: 6px 0; }
+.co-row[hidden], .co-deal-hint[hidden] { display: none; }   /* .co-row is a flex row, which would show a hidden one */
+.co-deal-hint { margin: 14px 0 0; color: var(--gold-soft); display: grid; gap: 10px; }
 .co-total { border-top: 1px solid rgba(255, 255, 255, .16); margin-top: 6px; padding-top: 14px; color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
 .co-total strong { font-family: var(--serif); font-weight: 400; font-size: 30px; letter-spacing: .02em; }
 @media (max-width: 860px) {

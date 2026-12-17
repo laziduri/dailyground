@@ -1,6 +1,18 @@
 {
  "currency": "sgd",
  "note": "Christmas specials (xmas- ids) and Two Bakers Chinese New Year (cny- ids). price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser.",
+ "offers": {
+  "note": "New Year offers, worked out in bag.js (browser) and api/checkout.js (server) from these numbers. Both count only the items whose id starts with range, at full price. min is in cents. earlyBird.until is the last day it runs (Singapore date, YYYY-MM-DD); leave it empty for no end date.",
+  "range": "cny-",
+  "earlyBird": {
+   "percent": 8,
+   "min": 10000,
+   "until": "2027-01-12"
+  },
+  "freeDelivery": {
+   "min": 30000
+  }
+ },
  "categories": [
   "Christmas",
   "Chinese New Year"
@@ -171,7 +183,7 @@
    "name": "HUAT Box",
    "cat": 1,
    "price": 8800,
-   "desc": "Four of our best-selling New Year cookies in one round gift box. Best for gifting. Made to huat.",
+   "desc": "Four best-selling petite cookies in one round gift box. Best for gifting. Made to huat.",
    "img": "assets/cny/p-huat.webp",
    "brand": "Two Bakers",
    "kind": "gift",
@@ -185,12 +197,12 @@
    "id": "cny-pineapple-tart",
    "name": "Signature Pineapple Tart",
    "cat": 1,
-   "price": 2800,
+   "price": 2880,
    "desc": "The classic, done properly. Buttery, crumbly pastry hugging slow-cooked pineapple jam: sweet, tangy, and full of that “ong lai” prosperity.",
    "img": "assets/cny/p-tart.webp",
    "brand": "Two Bakers",
    "kind": "pineapple",
-   "serves": "One jar",
+   "serves": "450 g jar",
    "gallery": [
     "assets/cny/p-tart.webp",
     "assets/cny/c-tart.webp"
@@ -200,12 +212,12 @@
    "id": "cny-pineapple-ball",
    "name": "Signature Pineapple Ball",
    "cat": 1,
-   "price": 2800,
+   "price": 2880,
    "desc": "Our slow-cooked pineapple jam wrapped whole in buttery, crumbly pastry. Sweet, tangy, and full of that “ong lai” prosperity.",
    "img": "assets/cny/p-ball.webp",
    "brand": "Two Bakers",
    "kind": "pineapple",
-   "serves": "One jar",
+   "serves": "450 g jar",
    "gallery": [
     "assets/cny/p-ball.webp",
     "assets/cny/c-ball.webp"
@@ -220,7 +232,7 @@
    "img": "assets/cny/p-coffee.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "One jar",
+   "serves": "About 380 g jar",
    "gallery": [
     "assets/cny/p-coffee.webp",
     "assets/cny/c-coffee.webp"
@@ -235,7 +247,7 @@
    "img": "assets/cny/p-jasmine.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "One jar",
+   "serves": "About 380 g jar",
    "gallery": [
     "assets/cny/p-jasmine.webp",
     "assets/cny/c-jasmine.webp"
@@ -250,7 +262,7 @@
    "img": "assets/cny/p-hazelnut.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "One jar",
+   "serves": "About 380 g jar",
    "gallery": [
     "assets/cny/p-hazelnut.webp",
     "assets/cny/c-hazelnut.webp"
@@ -265,7 +277,7 @@
    "img": "assets/cny/p-earlgrey.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "One jar",
+   "serves": "About 380 g jar",
    "gallery": [
     "assets/cny/p-earlgrey.webp",
     "assets/cny/c-earlgrey.webp"
@@ -280,7 +292,7 @@
    "img": "assets/cny/p-almond.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "One jar",
+   "serves": "About 380 g jar",
    "gallery": [
     "assets/cny/p-almond.webp",
     "assets/cny/c-almond.webp"
@@ -295,7 +307,7 @@
    "img": "assets/cny/p-eggroll.webp",
    "brand": "Two Bakers",
    "kind": "eggroll",
-   "serves": "One tin",
+   "serves": "About 380 g tin",
    "gallery": [
     "assets/cny/p-eggroll.webp",
     "assets/cny/c-eggroll.webp"

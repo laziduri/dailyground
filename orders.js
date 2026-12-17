@@ -285,8 +285,8 @@
       <section class="sec"><h3>Items</h3><div class="lines">
         ${(o.items || []).map(l => `<div><span>${esc(l.qty)} × ${esc(l.name)}</span><span>${money(l.price * l.qty)}</span></div>`).join('')}
         <div class="minor"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
-        ${fee(o) ? `<div class="minor"><span>Delivery</span><span>${money(fee(o))}</span></div>` : ''}
-        ${o.discount ? `<div class="minor"><span>${manual ? 'Not charged' : 'Promo code'}</span><span>−${money(o.discount)}</span></div>` : ''}
+        ${isCollect(o) ? '' : `<div class="minor"><span>Delivery</span><span>${fee(o) ? money(fee(o)) : 'Free'}</span></div>`}
+        ${o.discount ? `<div class="minor"><span>${manual ? 'Not charged' : 'Discount'}</span><span>−${money(o.discount)}</span></div>` : ''}
         <div class="sum"><span>Paid</span><span>${money(o.total)}</span></div></div>
         ${o.payment_intent ? `<p style="margin-top:10px"><a class="link" href="https://dashboard.stripe.com/payments/${encodeURIComponent(o.payment_intent)}" target="_blank" rel="noopener">See payment in Stripe ↗</a></p>` : ''}</section>
 
@@ -349,8 +349,8 @@
         <tbody>${(o.items || []).map(l => `<tr><td class="pf-tick"><span class="pf-box"></span></td><td class="num pf-qty">${esc(l.qty)}</td><td>${esc(l.name)}</td><td class="num">${money(l.price * l.qty)}</td></tr>`).join('')}</tbody>
         <tfoot>
           ${total('Subtotal', money(o.subtotal))}
-          ${fee(o) ? total('Delivery', money(fee(o))) : ''}
-          ${o.discount ? total(manual ? 'Not charged' : 'Promo code', `−${money(o.discount)}`) : ''}
+          ${isCollect(o) ? '' : total('Delivery', fee(o) ? money(fee(o)) : 'Free')}
+          ${o.discount ? total(manual ? 'Not charged' : 'Discount', `−${money(o.discount)}`) : ''}
           ${total('Paid', money(o.total), 'pf-sum')}
         </tfoot>
       </table>

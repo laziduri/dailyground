@@ -76,6 +76,14 @@
 .cart-foot { padding: 22px 30px 30px; border-top: 1px solid rgba(244, 236, 220, .1); }
 .cart-sub { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--cream-dim); margin-bottom: 8px; }
 .cart-sub strong { font-family: var(--serif); font-weight: 400; font-size: 28px; letter-spacing: 0; text-transform: none; color: var(--cream); }
+/* New Year offers in the bag (bag.js): the early bird saving under the subtotal, and a line on what the next offer needs */
+.cart-deal[hidden], .cart-hint[hidden] { display: none; }   /* .cart-sub is a flex row, which would show a hidden one */
+.cart-foot .cart-sub.cart-deal strong { font-size: 21px; }
+.cart-hint { font-size: 14px; line-height: 1.45; color: var(--gold-soft); margin: 0 0 12px; }
+.deal-line { display: flex; align-items: center; gap: 10px; }
+.deal-line { gap: 8px; }
+.deal-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; }   /* a plain line icon in the hint's own colour */
+.deal-ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cart-note { font-size: 12.5px; color: rgba(244, 236, 220, .45); margin-bottom: 18px; }
 .cart-go { width: 100%; justify-content: center; }
 .cart-go:disabled { opacity: .4; cursor: not-allowed; }

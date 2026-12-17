@@ -1,6 +1,7 @@
 /* Shared bag (cart) for every shop page.
    Products come from products.json. The bag is kept in this browser; checkout sends only product ids + quantities
    to /api/checkout, which looks the prices up again on the server and opens a Stripe checkout page.
+   New Year offers (early bird, free delivery) are worked out here for display by deal(); the server decides what is charged.
    Pages use:  FSG.catalogue (promise of products.json), FSG.add(id, qty, { from: img }) (flies the photo into the bag; returns a promise for when it lands), FSG.money(cents), FSG.esc(text), FSG.open() */
 window.FSG = (() => {
   const $ = s => document.querySelector(s);
@@ -21,6 +22,8 @@ window.FSG = (() => {
     <ul class="cart-list" id="cartList"></ul>
     <div class="cart-foot">
       <p class="cart-sub"><span>Subtotal</span><strong id="cartTotal">S$0.00</strong></p>
+      <p class="cart-sub cart-deal" id="cartDeal" hidden><span id="cartDealName">Early bird</span><strong id="cartDealAmt"></strong></p>
+      <p class="cart-hint" id="cartHint" hidden></p>
       <p class="cart-note">Delivery details and promo codes are entered at checkout. Payments are processed securely by Stripe.</p>
       <button class="btn btn-solid cart-go" id="cartCheckout" disabled>Checkout</button>
       <p class="cart-msg" id="cartMsg" role="alert"></p>
@@ -30,6 +33,39 @@ window.FSG = (() => {
 
   const bag = $('#bag'), drawer = $('#cart'), list = $('#cartList'), total = $('#cartTotal'), go = $('#cartCheckout'), msg = $('#cartMsg');
   const lines = () => Object.entries(cart).filter(([id, q]) => byId[id] && q > 0).map(([id, q]) => ({ ...byId[id], qty: q }));
+
+  /* New Year offers, from the numbers in products.json ("offers"). They count the New Year items in the bag at full price:
+       early bird     a % off every New Year item once they add up to offers.earlyBird.min (until its last day, if one is set)
+       free delivery  once they add up to offers.freeDelivery.min
+     api/checkout.js does the same sums on the server and decides. Each item's saving is rounded to the cent per item,
+     which is how it is charged.  →  { early, percent, freeDelivery, toEarly, toFree } (cents; to… = how much more is needed) */
+  let offers = null;
+  const deal = (ls = lines()) => {
+    const o = offers, out = { early: 0, percent: 0, freeDelivery: false, toEarly: 0, toFree: 0 };
+    if (!o) return out;
+    const mine = ls.filter(l => l.id.startsWith(o.range));
+    const base = mine.reduce((s, l) => s + l.price * l.qty, 0);
+    if (!base) return out;
+    const eb = o.earlyBird, today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);   // the date in Singapore
+    if (eb && (!eb.until || today <= eb.until)) {
+      out.percent = eb.percent;
+      if (base >= eb.min) out.early = mine.reduce((s, l) => s + (l.price - Math.round(l.price * (100 - eb.percent) / 100)) * l.qty, 0);
+      else out.toEarly = eb.min - base;
+    }
+    if (o.freeDelivery) { out.freeDelivery = base >= o.freeDelivery.min; if (!out.freeDelivery) out.toFree = o.freeDelivery.min - base; }
+    return out;
+  };
+  // one line on what the next offer still needs, with that offer's round icon in front ('' when nothing is left);
+  // delivery: false leaves out free delivery (self collection); done: true says so once delivery is free
+  const DEAL_ICON = {
+    tag: '<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4"/><path d="m10.2 15.4 5.2-5.2"/>',
+    van: '<path d="M2.5 6.5h11v10h-11z"/><path d="M13.5 9.5h4.2l3.8 3.6v3.4h-8"/><circle cx="7" cy="17.5" r="1.9"/><circle cx="17.2" cy="17.5" r="1.9"/>',
+  };
+  const dealLine = (icon, text) => `<span class="deal-line"><i class="deal-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${DEAL_ICON[icon]}</svg></i><span>${esc(text)}</span></span>`;
+  const dealHint = (d, { delivery = true, done = false } = {}) =>
+    d.toEarly ? dealLine('tag', `Early bird: add ${money(d.toEarly)} more for ${d.percent}% off.`)
+      : delivery && d.toFree ? dealLine('van', `Add ${money(d.toFree)} more for free delivery.`)
+        : done && delivery && d.freeDelivery ? dealLine('van', 'Delivery is free for this order.') : '';
 
   const paint = () => {
     const ls = lines(), n = ls.reduce((s, l) => s + l.qty, 0);
@@ -48,6 +84,11 @@ window.FSG = (() => {
         <button class="cart-remove" data-d="x" aria-label="Remove ${esc(l.name)}">Remove</button>
       </li>`).join('') : '<li class="cart-empty">Your bag is empty.</li>';
     total.textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0));
+    const d = deal(ls), hint = dealHint(d, { done: true });
+    $('#cartDeal').hidden = !d.early;
+    $('#cartDealName').textContent = `Early bird ${d.percent}% off`;
+    $('#cartDealAmt').textContent = `−${money(d.early)}`;
+    $('#cartHint').hidden = !hint; $('#cartHint').innerHTML = hint;
     go.disabled = !ls.length;
     document.dispatchEvent(new CustomEvent('fsg:bag', { detail: ls }));
   };
@@ -96,6 +137,7 @@ window.FSG = (() => {
 
   const catalogue = fetch('products.json').then(r => r.json()).then(d => {
     byId = Object.fromEntries(d.products.map(p => [p.id, p]));
+    offers = d.offers || null;
     paint();
     return d;
   });
@@ -135,5 +177,5 @@ window.FSG = (() => {
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(turn); } }, { passive: true });
   }
 
-  return { catalogue, add, open, money, esc, card, lines, setQty };
+  return { catalogue, add, open, money, esc, card, lines, setQty, deal, dealHint };
 })();

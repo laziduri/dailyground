@@ -6,6 +6,26 @@
 const B = require('./_lib/backend');
 const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
 const DELIVERY_FEE = 2000;   // flat S$20 delivery (cents); self collection is free. Keep in step with checkout.js in the browser.
+/* New Year offers, from the numbers in products.json ("offers"); the same sums as deal() in bag.js, and this side decides.
+   They count the New Year items (ids starting with offers.range) at full price:
+     early bird     a % off every New Year item once they add up to earlyBird.min, until earlyBird.until (Singapore date) if one is set.
+                    Stripe is sent the lower item prices, each rounded to the cent, so its page and receipt add up to the same total.
+     free delivery  once they add up to freeDelivery.min
+   →  { early: cents saved in all, cut(product): cents off one of it, freeDelivery } */
+const OFFERS = B.catalogue.offers || null;
+function deal(lines) {
+  const o = OFFERS, out = { early: 0, cut: () => 0, freeDelivery: false };
+  if (!o) return out;
+  const mine = lines.filter(l => l.p.id.startsWith(o.range));
+  const base = mine.reduce((n, l) => n + l.p.price * l.qty, 0);
+  const eb = o.earlyBird;
+  if (eb && base >= eb.min && (!eb.until || B.sgToday() <= eb.until)) {
+    out.cut = p => p.id.startsWith(o.range) ? p.price - Math.round(p.price * (100 - eb.percent) / 100) : 0;
+    out.early = mine.reduce((n, l) => n + out.cut(l.p) * l.qty, 0);
+  }
+  out.freeDelivery = !!o.freeDelivery && base >= o.freeDelivery.min;
+  return out;
+}
 const LEAD_DAYS = 2;
 // days with no delivery or collection (kitchen closed). Keep in step with CLOSED in checkout.js in the browser.
 const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08'];   // earliest delivery: two days from today (Singapore time)
@@ -53,7 +73,8 @@ module.exports = async (req, res) => {
 
   const site = B.siteOf(req);
   const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
-  const fee = collect ? 0 : DELIVERY_FEE;
+  const offer = deal(lines);
+  const fee = collect || offer.freeDelivery ? 0 : DELIVERY_FEE;
 
   // save the order first (unpaid), so the payment can point at it
   let order = null;
@@ -61,7 +82,7 @@ module.exports = async (req, res) => {
     try {
       order = (await B.db('/orders', {
         method: 'POST', prefer: 'return=representation',
-        body: { ...cu, status: 'unpaid', subtotal, total: subtotal + fee, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
+        body: { ...cu, status: 'unpaid', subtotal, discount: offer.early, total: subtotal - offer.early + fee, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
       }))[0];
     } catch (e) {
       console.error('could not save order', e.message);
@@ -81,12 +102,13 @@ module.exports = async (req, res) => {
   });
   const meta = order ? { order_id: order.id, order_no: `DG-${order.order_no}` }
     : { name: cu.name, phone: cu.phone, address: collect ? B.COLLECT : [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };
+  if (offer.early) meta.early_bird = String(offer.early);   // backend.js settle() adds it to the order's discount once paid
   for (const [k, v] of Object.entries(meta)) { form.set(`metadata[${k}]`, v); form.set(`payment_intent_data[metadata][${k}]`, v); }
   if (order) form.set('client_reference_id', order.id);
-  // the delivery fee goes in as Stripe "shipping", so promo codes never discount it
-  if (fee) {
+  // the delivery fee goes in as Stripe "shipping", so promo codes never discount it; free delivery shows as a S$0 line
+  if (!collect) {
     form.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount');
-    form.set('shipping_options[0][shipping_rate_data][display_name]', 'Delivery');
+    form.set('shipping_options[0][shipping_rate_data][display_name]', fee ? 'Delivery' : 'Free delivery');
     form.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', String(fee));
     form.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', B.catalogue.currency);
   }
@@ -98,7 +120,7 @@ module.exports = async (req, res) => {
     const L = `line_items[${i}]`;
     form.set(`${L}[quantity]`, String(qty));
     form.set(`${L}[price_data][currency]`, B.catalogue.currency);
-    form.set(`${L}[price_data][unit_amount]`, String(p.price));
+    form.set(`${L}[price_data][unit_amount]`, String(p.price - offer.cut(p)));   // less the early bird, when it applies
     if (made[i]) { form.set(`${L}[price_data][product]`, made[i]); return; }
     form.set(`${L}[price_data][product_data][name]`, p.name);
     form.set(`${L}[price_data][product_data][description]`, p.desc);
@@ -114,6 +136,8 @@ module.exports = async (req, res) => {
   if (order) await B.db(`/orders?id=eq.${order.id}`, { method: 'PATCH', body: { stripe_session: r.data.id } }).catch(e => console.error('could not save session id', e.message));
   return res.status(200).json({ url: r.data.url });
 };
+
+module.exports.deal = deal;   // for tests
 
 // Creates the Stripe product the first time it is bought, then reuses it. Returns its id, or null if Stripe refused.
 async function ensureProduct(p, site) {

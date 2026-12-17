@@ -113,8 +113,8 @@ const fullAddress = o => isCollect(o) ? COLLECT : [o.address, o.unit, o.postal ?
 const deliveryFee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
 const how = o => isCollect(o) ? 'Collection' : 'Delivery';
 const totals = o => `
-  ${deliveryFee(o) ? `<tr><td style="padding:10px 0">Delivery</td><td style="padding:10px 0;text-align:right">${money(deliveryFee(o))}</td></tr>` : ''}
-  ${o.discount ? `<tr><td style="padding:10px 0">Promo</td><td style="padding:10px 0;text-align:right">−${money(o.discount)}</td></tr>` : ''}
+  ${isCollect(o) ? '' : `<tr><td style="padding:10px 0">Delivery</td><td style="padding:10px 0;text-align:right">${deliveryFee(o) ? money(deliveryFee(o)) : 'Free'}</td></tr>`}
+  ${o.discount ? `<tr><td style="padding:10px 0">Discount</td><td style="padding:10px 0;text-align:right">−${money(o.discount)}</td></tr>` : ''}
   <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
 
 function layout(site, heading, intro, body) {
@@ -141,7 +141,7 @@ const orderBlock = o => `
       <strong>Mobile</strong> ${esc(o.phone)}
       ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
     </td></tr></table>`;
-const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${deliveryFee(o) ? `Delivery ${money(deliveryFee(o))}\n` : ''}${o.discount ? `Promo -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAddress ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${isCollect(o) ? '' : `Delivery ${deliveryFee(o) ? money(deliveryFee(o)) : 'Free'}\n`}${o.discount ? `Discount -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAddress ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
 const isCny = o => (o.items || []).some(l => String(l.id || '').startsWith('cny-'));
 const thanksFor = o => isCny(o) ? 'Thank you for choosing Two Bakers, and happy Lunar New Year.' : 'Thank you for choosing Daily Ground, and merry Christmas.';
@@ -211,7 +211,8 @@ async function settle(sessionId, site) {
       method: 'PATCH', prefer: 'return=representation',
       body: {
         status: 'new', paid_at: new Date().toISOString(), total: s.data.amount_total,
-        discount: (s.data.total_details && s.data.total_details.amount_discount) || 0,
+        // a Stripe promo code, plus the early bird saving that api/checkout.js took off the item prices before Stripe
+        discount: ((s.data.total_details && s.data.total_details.amount_discount) || 0) + (Number(s.data.metadata.early_bird) || 0),
         payment_intent: s.data.payment_intent || null,
       },
     });

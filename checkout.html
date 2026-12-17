@@ -48,7 +48,7 @@
       <fieldset>
         <legend>Delivery or collection</legend>
         <div class="co-choice" role="radiogroup" aria-label="Delivery or self collection">
-          <label><input type="radio" name="fulfilment" value="delivery" checked><span><strong>Delivery</strong><em>S$20 flat</em></span></label>
+          <label><input type="radio" name="fulfilment" value="delivery" checked><span><strong>Delivery</strong><em id="coDelFee">S$20 flat</em></span></label>
           <label><input type="radio" name="fulfilment" value="collection"><span><strong>Self collection</strong><em>Free</em></span></label>
         </div>
         <!-- shown only for self collection (checkout.js toggles it) -->
@@ -78,8 +78,11 @@
     <aside class="co-sum" aria-labelledby="coSumTitle">
       <h2 id="coSumTitle">Your order</h2>
       <ul class="co-lines" id="coLines"><li class="cart-empty">Loading…</li></ul>
+      <!-- New Year offers (checkout.js): the early bird saving, and a line on what the next offer needs -->
+      <p class="co-row" id="coDealRow" hidden><span id="coDealName">Early bird</span><span id="coDeal"></span></p>
       <p class="co-row" id="coFeeRow"><span id="coFeeName">Delivery</span><span id="coFee">S$20.00</span></p>
       <p class="co-row co-total"><span>Total</span><strong id="coTotal">S$0.00</strong></p>
+      <p class="co-hint co-deal-hint" id="coDealHint" hidden></p>
     </aside>
   </div>
 </main>

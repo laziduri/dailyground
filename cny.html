@@ -79,7 +79,7 @@
     <div class="ny-scene" data-scene="huat" aria-roledescription="slide" aria-label="3 of 4">
       <picture>
         <source media="(max-width: 1024px)" srcset="assets/cny/hero-huat-sm.webp">
-        <img class="ny-bg" src="assets/cny/hero-huat.webp" alt="The round red HUAT gift box with plum blossoms, beside mandarin oranges and a red packet" width="2400" height="1340" loading="lazy">
+        <img class="ny-bg" src="assets/cny/hero-huat.webp" alt="The round red HUAT gift box printed with plum blossoms, on a red plinth beside two mandarin oranges" width="2400" height="1340" loading="lazy">
       </picture>
       <div class="ny-copy">
         <img class="ny-brand" src="assets/xmas/logo-tb-white.webp" alt="Two Bakers" width="906" height="143">
@@ -94,7 +94,7 @@
     <div class="ny-scene" data-scene="eggroll" aria-roledescription="slide" aria-label="4 of 4">
       <picture>
         <source media="(max-width: 1024px)" srcset="assets/cny/hero-eggroll-sm.webp">
-        <img class="ny-bg" src="assets/cny/hero-eggroll.webp" alt="An open red tin of charcoal baked egg rolls with a stack of rolls on a gold dish" width="2400" height="1340" loading="lazy">
+        <img class="ny-bg" src="assets/cny/hero-eggroll.webp" alt="The red tin of charcoal baked egg rolls with its gold lid, on a red plinth beside two mandarin oranges" width="2400" height="1340" loading="lazy">
       </picture>
       <div class="ny-copy">
         <img class="ny-brand" src="assets/xmas/logo-tb-white.webp" alt="Two Bakers" width="906" height="143">
@@ -118,10 +118,24 @@
       <h2>The New Year Shop</h2>
       <p class="lede">Reduced sugar, natural ingredients, handmade with love. Pineapple tarts and balls, butter cookies, the HUAT Box and charcoal egg rolls, all by Two Bakers.</p>
     </div>
+    <!-- the two offers (cny.js rewrites the words from products.json and takes out what has ended) -->
+    <ul class="ns-offers" id="nsOffers" aria-label="Offers">
+      <li data-offer="early"><i class="ns-offer-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4"/><path d="m10.2 15.4 5.2-5.2"/></svg></i><div><strong>Early Bird 8% Off</strong><span>For orders above S$100, until 12 January.</span></div></li>
+      <li data-offer="free"><i class="ns-offer-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11z"/><path d="M13.5 9.5h4.2l3.8 3.6v3.4h-8"/><circle cx="7" cy="17.5" r="1.9"/><circle cx="17.2" cy="17.5" r="1.9"/></svg></i><div><strong>Free Delivery</strong><span>For orders above S$300.</span></div></li>
+    </ul>
     <ul class="shop-grid ns-grid" id="cnyGrid"></ul>
+    <aside class="ns-bulk" aria-labelledby="bulkTitle">
+      <div>
+        <h3 id="bulkTitle">Bulk and Corporate Orders</h3>
+        <p>Gifting your team or your clients? We have special rates for bulk and corporate orders. Contact us on 8879 9810.</p>
+      </div>
+      <div class="ns-bulk-act">
+        <a class="btn btn-solid" href="https://wa.me/6588799810" target="_blank" rel="noopener">WhatsApp us</a>
+        <a class="text-link" href="tel:+6588799810">Call 8879 9810 <span class="arrow" aria-hidden="true"></span></a>
+      </div>
+    </aside>
     <div class="ns-notes">
-      <p>Delivery is a flat S$20, or collect for free. Please order at least two days ahead; we're closed 5–8 February.</p>
-      <p>Ordering for your office or clients? <a href="https://wa.me/6588799810" target="_blank" rel="noopener">WhatsApp us on 8879 9810</a> for bulk orders.</p>
+      <p>Please order at least two days ahead; we're closed 5–8 February. Self collection is at Daily Ground Cafe, 619D Bukit Timah Road.</p>
     </div>
   </section>
 </main>

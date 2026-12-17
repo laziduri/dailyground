@@ -101,6 +101,12 @@
 .ny-more:hover { background: var(--rice); color: var(--oxblood); border-color: var(--rice); }
 .ny-more .arrow { background: currentColor; }
 
+/* a soft dark pool behind the hero words on wide screens, so they read on any picture and the picture still shows around
+   them (below 1025px the words sit on plain red under the picture) */
+@media (min-width: 1025px) {
+  .ny-scene::after { background: radial-gradient(ellipse 44% 66% at 19% 54%, rgba(38, 5, 7, .84) 0%, rgba(38, 5, 7, .6) 48%, rgba(38, 5, 7, 0) 100%); }
+}
+
 /* the four lines: the current one fills while its scene shows */
 .ny-dots { position: absolute; z-index: 3; left: var(--pad); bottom: 42px; display: flex; gap: 10px; }
 .ny-dots button { position: relative; width: 46px; height: 22px; cursor: pointer; }
@@ -122,6 +128,26 @@
 .ns-notes p { margin: 0; }
 .ns-notes a { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 
+/* the offers: two lines above the shop grid, each under a thin rule with a red round icon; a bulk-order panel under the grid */
+.ns-offers[hidden], .ns-offers li[hidden] { display: none; }
+.ns-offers { list-style: none; margin: 0 0 clamp(40px, 6vh, 64px); padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px clamp(18px, 2.4vw, 34px); }
+.ns-offers li { display: flex; align-items: center; gap: clamp(14px, 1.4vw, 20px); padding-top: 20px; border-top: 1px solid var(--ink-c); }
+.ns-offer-icon { flex: none; display: grid; place-items: center; width: clamp(48px, 4vw, 58px); aspect-ratio: 1; border-radius: 50%; background: var(--red); color: var(--rice); }
+.ns-offer-icon svg { width: 48%; height: 48%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ns-offers div { display: grid; gap: 4px; }
+.ns-offers strong { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.2vw, 34px); line-height: 1.08; color: var(--ink-c); }
+.ns-offers span { font-size: 16px; line-height: 1.4; color: var(--cream-dim); }
+.ns-bulk { margin-top: clamp(56px, 8vh, 84px); padding: clamp(28px, 3.4vw, 46px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 26px 48px; background: var(--oxblood); color: var(--rice); border-radius: 4px; }
+.xmas-page.cny-page .ns-bulk h3 { font-size: clamp(32px, 2.9vw, 46px); margin: 0 0 12px; color: var(--rice); }
+.ns-bulk p { margin: 0; font-size: 17px; line-height: 1.55; color: rgba(244, 235, 221, .86); max-width: 33em; }
+.ns-bulk-act { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; }
+.xmas-page.cny-page .ns-bulk .btn-solid { background: var(--rice); border-color: var(--rice); color: var(--oxblood); }
+.xmas-page.cny-page .ns-bulk .btn-solid:hover { background: var(--gold-c); border-color: var(--gold-c); color: var(--ink-c); }
+.cny-page .ns-bulk .text-link { color: var(--rice); }
+.ns-bulk + .ns-notes { margin-top: 30px; padding-top: 0; border-top: 0; }
+/* the bag and the checkout: the line on what the next offer needs */
+.cny-page .cart-hint, .cny-page .co-deal-hint { color: var(--red); }
+
 /* ───────── shared shop pages in the New Year look ───────── */
 /* product page */
 .cny-page .pd-main { background: var(--red); box-shadow: none; border-radius: 4px; }
@@ -134,6 +160,11 @@
 .xmas-page.cny-page .pd-price i { text-transform: none; letter-spacing: .01em; font-size: 15px; color: var(--cream-dim); }
 .cny-page .pd-fine { color: var(--cream-dim); }
 .cny-page .pd-buy .cart-qty { border-color: var(--line); }
+
+/* "Goes well with" under a product: the same spacing between cards as the New Year shop grid (the Christmas grid's cards touch) */
+.cny-page .pd-more .shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(40px, 5vh, 60px) clamp(18px, 2.4vw, 34px); }
+.xmas-page.cny-page .pd-more > h2 { margin-bottom: clamp(30px, 4vh, 44px); }
+.cny-page .pd-more .shop-row h2 { margin-bottom: 0; }   /* the heading's bottom margin (.pd-more h2) was landing on the card titles too */
 
 /* checkout */
 .cny-page .co-field > span { text-transform: none; letter-spacing: .01em; font-size: 14px; }
@@ -169,17 +200,20 @@
   .ny-scene { grid-template-rows: auto 1fr; }
   .ny-scene::after { background: none; }
   .ny-bg { position: relative; inset: auto; height: 50svh; min-height: 300px; object-position: 72% 50%; }
+  .ny-scene[data-scene="eggroll"] .ny-bg, .ny-scene[data-scene="huat"] .ny-bg { object-position: 84% 50%; }   /* these two packs stand a little further right, with mandarins beside them */
   .ny-copy { width: auto; box-sizing: border-box; padding: 26px var(--pad) 96px; align-self: start; }
   .ny-brand { width: 124px; margin-bottom: 18px; }
   .xmas-page.cny-page .ny-title { font-size: clamp(40px, 10.5vw, 60px); margin-bottom: 20px; }
   .ny-dots { bottom: 36px; }
 }
 @media (max-width: 900px) {
+  .cny-page .pd-more .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ns-head { grid-template-columns: minmax(0, 1fr); }
   .ns-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
-  .ns-grid { gap: 34px 14px; }
+  .ns-offers { grid-template-columns: minmax(0, 1fr); }
+  .ns-grid, .cny-page .pd-more .shop-grid { gap: 34px 14px; }
   .xmas-page.cny-page .shop-card h2 { font-size: 21px; }
   .xmas-page.cny-page .shop-card p { font-size: 14px; }
   .cny-page .shop-add { width: 38px; height: 38px; top: 8px; right: 8px; }

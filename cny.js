@@ -36,7 +36,24 @@
     if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1));
   });
 
+  // the two offers above the shop say what products.json ("offers") says; an early bird past its last day is taken out
+  const offersText = d => {
+    const o = d.offers || {}, eb = o.earlyBird, fd = o.freeDelivery, list = $('#nsOffers');
+    const sg = c => `S$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
+    const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const until = eb && eb.until ? new Date(eb.until + 'T12:00:00Z').toLocaleDateString('en-SG', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
+    const early = !!eb && (!eb.until || today <= eb.until);
+    const set = (key, on, title, text) => {
+      const li = list.querySelector(`[data-offer="${key}"]`); li.hidden = !on;
+      if (on) { li.querySelector('strong').textContent = title; li.querySelector('span').textContent = text; }
+    };
+    set('early', early, early && `Early Bird ${eb.percent}% Off`, early && `For orders above ${sg(eb.min)}${until ? `, until ${until}` : ''}.`);
+    set('free', !!fd, 'Free Delivery', fd && `For orders above ${sg(fd.min)}.`);
+    list.hidden = !early && !fd;
+  };
+
   const fill = d => {
+    offersText(d);
     const by = Object.fromEntries(d.products.map(p => [p.id, p]));
     hero.querySelectorAll('.ny-items').forEach(ul => {
       ul.innerHTML = ul.dataset.ids.split(' ').filter(id => by[id]).map(id => {
