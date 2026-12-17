@@ -42,6 +42,7 @@
 .cny-page .shop-card:hover .shop-stage img { transform: scale(1.04); }
 .xmas-page.cny-page .shop-card h2 { font-size: clamp(23px, 1.75vw, 28px); line-height: 1.08; letter-spacing: 0; }
 .xmas-page.cny-page .shop-price { font-family: var(--sans); font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--ink-c); }
+.cny-page .shop-size { display: block; margin: -2px 0 8px; font-size: 15px; font-weight: 500; letter-spacing: .01em; color: var(--ink-c); }   /* the pack size under the name */
 .xmas-page.cny-page .shop-card p { font-size: 15px; color: var(--cream-dim); }
 .cny-page .shop-add { top: 12px; right: 12px; color: var(--rice); background: rgba(90, 15, 18, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .cny-page .shop-card:hover .shop-add { border-color: rgba(244, 235, 221, .5); color: var(--rice); }

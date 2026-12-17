@@ -144,13 +144,14 @@ window.FSG = (() => {
 
   /* one product card, used by every grid; the round bag button on a card adds one to the bag */
   const BAG_ICON = '<svg class="bagi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg>';
-  const card = (p, { brand = false } = {}) => {
+  const card = (p, { brand = false, size = false } = {}) => {   // size: the pack size (p.serves) under the name
     const href = `product?id=${encodeURIComponent(p.id)}`;
     return `
       <li class="shop-card">
         <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"${/assets\/tart-/.test(p.img) ? ' class="is-spin"' : ''}></a>
         ${brand && p.brand ? `<span class="shop-brand">${esc(p.brand)}</span>` : ''}
         <div class="shop-row"><h2><a href="${href}">${esc(p.name)}</a></h2><span class="shop-price">${money(p.price)}</span></div>
+        ${size && p.serves ? `<span class="shop-size">${esc(p.serves)}</span>` : ''}
         <p>${esc(p.desc)}</p>
         <button class="shop-add" data-id="${esc(p.id)}" aria-label="Add ${esc(p.name)} to bag">${BAG_ICON}</button>
       </li>`;

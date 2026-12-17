@@ -54,7 +54,7 @@
       </section>
       ${more.length ? `<section class="pd-more">
         <h2>Goes well <em>with</em></h2>
-        <ul class="shop-grid xs-grid">${more.map(x => FSG.card(x, { brand: xmas })).join('')}</ul>
+        <ul class="shop-grid xs-grid">${more.map(x => FSG.card(x, { brand: xmas, size: cny })).join('')}</ul>
       </section>` : ''}`;
     main.querySelectorAll('.shop-card').forEach((c, i) => { c.style.setProperty('--d', `${i * 110}ms`); requestAnimationFrame(() => c.classList.add('is-in')); });
 

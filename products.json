@@ -202,7 +202,7 @@
    "img": "assets/cny/p-tart.webp",
    "brand": "Two Bakers",
    "kind": "pineapple",
-   "serves": "450 g jar",
+   "serves": "450 g",
    "gallery": [
     "assets/cny/p-tart.webp",
     "assets/cny/c-tart.webp"
@@ -217,7 +217,7 @@
    "img": "assets/cny/p-ball.webp",
    "brand": "Two Bakers",
    "kind": "pineapple",
-   "serves": "450 g jar",
+   "serves": "450 g",
    "gallery": [
     "assets/cny/p-ball.webp",
     "assets/cny/c-ball.webp"
@@ -232,7 +232,7 @@
    "img": "assets/cny/p-coffee.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "About 380 g jar",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-coffee.webp",
     "assets/cny/c-coffee.webp"
@@ -247,7 +247,7 @@
    "img": "assets/cny/p-jasmine.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "About 380 g jar",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-jasmine.webp",
     "assets/cny/c-jasmine.webp"
@@ -262,7 +262,7 @@
    "img": "assets/cny/p-hazelnut.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "About 380 g jar",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-hazelnut.webp",
     "assets/cny/c-hazelnut.webp"
@@ -277,7 +277,7 @@
    "img": "assets/cny/p-earlgrey.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "About 380 g jar",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-earlgrey.webp",
     "assets/cny/c-earlgrey.webp"
@@ -292,7 +292,7 @@
    "img": "assets/cny/p-almond.webp",
    "brand": "Two Bakers",
    "kind": "cookie",
-   "serves": "About 380 g jar",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-almond.webp",
     "assets/cny/c-almond.webp"
@@ -307,7 +307,7 @@
    "img": "assets/cny/p-eggroll.webp",
    "brand": "Two Bakers",
    "kind": "eggroll",
-   "serves": "About 380 g tin",
+   "serves": "380 g",
    "gallery": [
     "assets/cny/p-eggroll.webp",
     "assets/cny/c-eggroll.webp"

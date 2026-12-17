@@ -62,7 +62,7 @@
       }).join('');
     });
     const grid = $('#cnyGrid');
-    grid.innerHTML = d.products.filter(p => p.id.startsWith('cny-')).map(p => FSG.card(p)).join('');
+    grid.innerHTML = d.products.filter(p => p.id.startsWith('cny-')).map(p => FSG.card(p, { size: true })).join('');
     const io = new IntersectionObserver(entries => {
       const seen = entries.filter(e => e.isIntersecting).map(e => e.target).sort((a, b) => (a.offsetTop - b.offsetTop) || (a.offsetLeft - b.offsetLeft));
       seen.forEach((el, i) => { el.style.setProperty('--d', `${i * 110}ms`); el.classList.add('is-in'); io.unobserve(el); });
