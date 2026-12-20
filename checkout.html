@@ -66,6 +66,14 @@
         </div>
         <label class="co-field"><span id="coDateLabel">Delivery date</span><input name="delivery_date" type="date" required id="coDate"></label>
         <p class="co-hint" id="coDateHint"></p>
+        <!-- delivery only (checkout.js toggles it); the values are the words kept on the order, see SLOTS in api/_lib/backend.js -->
+        <div id="coSlot">
+          <p class="co-field co-slot-label"><span id="coSlotLabel">Preferred delivery time</span></p>
+          <div class="co-choice" role="radiogroup" aria-labelledby="coSlotLabel">
+            <label><input type="radio" name="time_slot" value="10am to 2pm"><span>10am to 2pm</span></label>
+            <label><input type="radio" name="time_slot" value="12pm to 5pm"><span>12pm to 5pm</span></label>
+          </div>
+        </div>
         <label class="co-field"><span>Notes <i>(optional)</i></span><textarea name="notes" rows="3" maxlength="1000" placeholder="Gate code, a message for the card, best time to call…"></textarea></label>
       </fieldset>
 

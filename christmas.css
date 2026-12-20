@@ -279,6 +279,9 @@
 .co-choice strong { font-weight: 500; font-size: 16px; }
 .co-choice em { font-style: normal; font-size: 14px; color: var(--cream-dim); }
 .co-choice input:checked + span { border-color: #fff; background: rgba(255, 255, 255, .1); }
+.co-choice input[aria-invalid="true"]:not(:checked) + span { border-color: #e8a27c; }
+.co-slot-label { margin-bottom: 0; }
+#coSlot .co-choice label > span { font-size: 16px; }   /* the two times, in the regular weight */
 .co-choice input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 #coAddr[hidden] { display: none; }
 .co-hint.is-bad { color: #e8a27c; }

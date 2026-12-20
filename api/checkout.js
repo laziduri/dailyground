@@ -1,4 +1,4 @@
-/* POST /api/checkout  { items: [{ id, qty }], customer: { fulfilment: 'delivery'|'collection', name, phone, email, address, unit, postal, delivery_date, notes } }  →  { url }
+/* POST /api/checkout  { items: [{ id, qty }], customer: { fulfilment: 'delivery'|'collection', name, phone, email, address, unit, postal, delivery_date, time_slot, notes } }  →  { url }
    Called by checkout. Prices come from products.json here, never from the browser. The order is saved as
    "unpaid" in Supabase, then the customer is sent to Stripe. It only becomes a real order ("new") when Stripe says
    it is paid (api/stripe-webhook.js, or api/confirm.js when the customer comes back to thanks.html).
@@ -71,6 +71,10 @@ module.exports = async (req, res) => {
   }
   if (CLOSED.includes(cu.delivery_date)) return bad(res, 'We are closed on 24–26 December, 31 December, 1 January and 5–8 February. Please choose another date.');
 
+  // the preferred delivery time. The page asks for one; a page opened before this was added sends none, and still goes through
+  const slot = collect ? '' : s(c.time_slot, 40);
+  if (slot && !B.SLOTS.includes(slot)) return bad(res, 'Please choose a preferred delivery time.');
+
   const site = B.siteOf(req);
   const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
   const offer = deal(lines);
@@ -82,7 +86,7 @@ module.exports = async (req, res) => {
     try {
       order = (await B.db('/orders', {
         method: 'POST', prefer: 'return=representation',
-        body: { ...cu, status: 'unpaid', subtotal, discount: offer.early, total: subtotal - offer.early + fee, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
+        body: { ...cu, ...(slot ? { emails: B.withSlot([], slot) } : {}), status: 'unpaid', subtotal, discount: offer.early, total: subtotal - offer.early + fee, items: lines.map(({ p, qty }) => ({ id: p.id, name: p.name, price: p.price, qty })) },
       }))[0];
     } catch (e) {
       console.error('could not save order', e.message);
@@ -101,7 +105,7 @@ module.exports = async (req, res) => {
     'payment_intent_data[receipt_email]': cu.email,   // Stripe also emails its own receipt: a second, independent email the customer always gets
   });
   const meta = order ? { order_id: order.id, order_no: `DG-${order.order_no}` }
-    : { name: cu.name, phone: cu.phone, address: collect ? B.COLLECT : [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, notes: (cu.notes || '').slice(0, 480) };
+    : { name: cu.name, phone: cu.phone, address: collect ? B.COLLECT : [cu.address, cu.unit, cu.postal].filter(Boolean).join(', ').slice(0, 480), delivery_date: cu.delivery_date, ...(slot ? { time_slot: slot } : {}), notes: (cu.notes || '').slice(0, 480) };
   if (offer.early) meta.early_bird = String(offer.early);   // backend.js settle() adds it to the order's discount once paid
   for (const [k, v] of Object.entries(meta)) { form.set(`metadata[${k}]`, v); form.set(`payment_intent_data[metadata][${k}]`, v); }
   if (order) form.set('client_reference_id', order.id);
@@ -138,6 +142,7 @@ module.exports = async (req, res) => {
 };
 
 module.exports.deal = deal;   // for tests
+module.exports.CLOSED = CLOSED;   // the back office warns about these days when an order's date is changed
 
 // Creates the Stripe product the first time it is bought, then reuses it. Returns its id, or null if Stripe refused.
 async function ensureProduct(p, site) {

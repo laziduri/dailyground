@@ -12,8 +12,15 @@
   const COLLECT = 'Self collection';
   const COLLECT_AT = 'Daily Ground Cafe, 619D Bukit Timah Road, Singapore 269724';
   const isCollect = o => o.address === COLLECT;
-  const fee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
+  // what was paid for delivery. Normally 0 for collection; an order switched to collection afterwards still shows the fee that was paid
+  const fee = o => Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
+  // switched from collection to delivery by staff: no fee was ever charged, which is not "Free"
+  const switchedToDelivery = o => !isCollect(o) && (o.emails || []).some(m => m.kind === 'edited' && (m.changes || []).some(c => c.what === 'how' && c.to === 'Delivery'));
+  // the delivery row of an order's totals: [name, words], or null when there is nothing to say
+  const feeRow = o => isCollect(o) ? (fee(o) ? ['Delivery fee paid', money(fee(o))] : null) : ['Delivery', fee(o) ? money(fee(o)) : switchedToDelivery(o) ? 'Not charged' : 'Free'];
   const live = o => o.status !== 'cancelled';
+  // the delivery time the customer prefers, '' if none was picked (kept in the order's log, see SLOTS in api/_lib/backend.js)
+  const slotOf = o => isCollect(o) ? '' : ((o.emails || []).find(m => m.kind === 'slot') || {}).slot || '';
 
   // the four steps; self-collection orders use their own words for the last two
   const STEPS = ['new', 'preparing', 'out_for_delivery', 'delivered'];
@@ -27,7 +34,7 @@
   const prevOf = s => STEPS[STEPS.indexOf(s) - 1];
   const pill = o => `<span class="pill s-${esc(o.status)}">${esc(label(o.status, o))}</span>`;
   const how = o => isCollect(o) ? '<span class="tag collect">COLLECT</span>' : '<span class="tag">DELIVERY</span>';
-  const MAILED = { received: 'Receipt', notify: 'New-order alert to boss', preparing: 'Preparing email', out_for_delivery: 'On its way / ready email', delivered: 'Delivered / collected email', delivered_notify: 'Done alert to boss', cancelled: 'Cancellation email' };
+  const MAILED = { received: 'Receipt', notify: 'New-order alert to boss', preparing: 'Preparing email', out_for_delivery: 'On its way / ready email', changed: 'Order updated email', delivered: 'Delivered / collected email', delivered_notify: 'Done alert to boss', cancelled: 'Cancellation email' };
 
   /* ── dates (Singapore) ── */
   const sgToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -209,6 +216,7 @@
     return `<article class="oc" data-order="${esc(o.id)}">
       <div class="oc-head"><span class="oc-ref">DG-${esc(o.order_no)}</span><span class="oc-date">${when(o.delivery_date)}</span></div>
       <div class="oc-name"><span>${esc(o.name)}</span>${how(o)}</div>
+      ${slotOf(o) ? `<div class="oc-slot">Prefers ${esc(slotOf(o))}</div>` : ''}
       <div class="oc-items">${esc(itemsShort(o))}</div>
       <div class="oc-foot"><strong>${money(o.total)}</strong>${to ? `<button class="btn btn-primary oc-go" type="button" data-move="${to}" data-id="${esc(o.id)}">${esc(goLabel(to, o))} →</button>` : ''}</div>
     </article>`;
@@ -228,7 +236,7 @@
     const l = orders.filter(o => (ui.status === 'all' || o.status === ui.status) && match(o, q)).sort((a, b) => b.delivery_date.localeCompare(a.delivery_date) || b.order_no - a.order_no);
     return l.map(o => `<tr data-order="${esc(o.id)}">
       <td class="nowrap"><b>DG-${esc(o.order_no)}</b><small>${esc(fmtTime(o.paid_at || o.created_at))}</small></td>
-      <td class="nowrap">${when(o.delivery_date)}<small>${isCollect(o) ? 'Collect' : 'Delivery'}</small></td>
+      <td class="nowrap">${when(o.delivery_date)}<small>${isCollect(o) ? 'Collect' : 'Delivery'}${slotOf(o) ? `, ${esc(slotOf(o))}` : ''}</small></td>
       <td>${esc(o.name)}<small>${esc(o.phone)}</small></td>
       <td class="hide-sm">${esc(itemsShort(o))}</td>
       <td class="num">${money(o.total)}</td>
@@ -265,6 +273,9 @@
     const manual = (o.emails || []).find(m => m.kind === 'manual');
     const times = [[manual ? 'Added by hand' : 'Paid', o.paid_at], ['Preparing', o.preparing_at], [isCollect(o) ? 'Ready to collect' : 'Out for delivery', o.out_for_delivery_at], [isCollect(o) ? 'Collected' : 'Delivered', o.delivered_at]].filter(t => t[1]);
     const mails = (o.emails || []).filter(m => MAILED[m.kind]);
+    // the steps and every edit, in the order they happened
+    const history = [...times, ...(o.emails || []).filter(m => m.kind === 'edited').map(m => ['Edited', m.at, `${m.by ? ` · ${esc(m.by)}` : ''}${(m.changes || []).map(c => `<br>${changeWord(c)}`).join('')}`])]
+      .sort((x, y) => Date.parse(x[1]) - Date.parse(y[1]));
     $('#sheetBody').innerHTML = `
       ${o.status !== 'cancelled' ? `<section class="sec actions">
         ${to ? `<label class="check"><input type="checkbox" id="mailIt" checked> Email ${esc(String(o.name).split(' ')[0])} about it</label>
@@ -278,6 +289,7 @@
       <section class="sec"><h3>${isCollect(o) ? 'Self collection' : 'Delivery'}</h3>
         <dl class="kv">
           <dt>Date</dt><dd>${when(o.delivery_date)} · ${esc(fmtDay(o.delivery_date, { weekday: 'long', year: 'numeric' }))}</dd>
+          ${slotOf(o) ? `<dt>Preferred time</dt><dd>${esc(slotOf(o))}</dd>` : ''}
           ${isCollect(o) ? '' : `<dt>Address</dt><dd><a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr(o))}" target="_blank" rel="noopener">${esc(addr(o))}</a></dd>`}
         </dl>
         ${o.notes ? `<p class="note" style="margin-top:10px">${esc(o.notes)}</p>` : ''}</section>
@@ -285,7 +297,7 @@
       <section class="sec"><h3>Items</h3><div class="lines">
         ${(o.items || []).map(l => `<div><span>${esc(l.qty)} × ${esc(l.name)}</span><span>${money(l.price * l.qty)}</span></div>`).join('')}
         <div class="minor"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
-        ${isCollect(o) ? '' : `<div class="minor"><span>Delivery</span><span>${fee(o) ? money(fee(o)) : 'Free'}</span></div>`}
+        ${feeRow(o) ? `<div class="minor"><span>${feeRow(o)[0]}</span><span>${feeRow(o)[1]}</span></div>` : ''}
         ${o.discount ? `<div class="minor"><span>${manual ? 'Not charged' : 'Discount'}</span><span>−${money(o.discount)}</span></div>` : ''}
         <div class="sum"><span>Paid</span><span>${money(o.total)}</span></div></div>
         ${o.payment_intent ? `<p style="margin-top:10px"><a class="link" href="https://dashboard.stripe.com/payments/${encodeURIComponent(o.payment_intent)}" target="_blank" rel="noopener">See payment in Stripe ↗</a></p>` : ''}</section>
@@ -310,7 +322,7 @@
       </section>
 
       <section class="sec"><h3>History</h3><ul class="timeline">
-        ${times.map(([n, t]) => `<li><b>${esc(n)}</b>${esc(fmtTime(t))}</li>`).join('')}
+        ${history.map(([n, t, more]) => `<li><b>${esc(n)}</b><span>${esc(fmtTime(t))}${more || ''}</span></li>`).join('')}
       </ul>${manual ? `<p class="mail-tip">Typed in by ${esc(manual.by || 'staff')}, not paid through the shop.</p>` : ''}</section>`;
     showSheet();
     // ask Resend where each email got to (delivered, bounced…) and fill it in
@@ -339,6 +351,7 @@
       ${o.status === 'cancelled' ? '<p class="pf-cancelled">This order was cancelled</p>' : ''}
       <dl class="pf-kv">
         <dt>Date</dt><dd><b>${esc(fmtDay(o.delivery_date, { weekday: 'long', month: 'long', year: 'numeric' }))}</b></dd>
+        ${slotOf(o) ? `<dt>Preferred time</dt><dd><b>${esc(slotOf(o))}</b></dd>` : ''}
         <dt>${isCollect(o) ? 'Collect at' : 'Deliver to'}</dt><dd>${esc(isCollect(o) ? COLLECT_AT : addr(o))}</dd>
         <dt>Customer</dt><dd>${esc(o.name)}</dd>
         <dt>Mobile</dt><dd>${esc(o.phone)}</dd>
@@ -349,7 +362,7 @@
         <tbody>${(o.items || []).map(l => `<tr><td class="pf-tick"><span class="pf-box"></span></td><td class="num pf-qty">${esc(l.qty)}</td><td>${esc(l.name)}</td><td class="num">${money(l.price * l.qty)}</td></tr>`).join('')}</tbody>
         <tfoot>
           ${total('Subtotal', money(o.subtotal))}
-          ${isCollect(o) ? '' : total('Delivery', fee(o) ? money(fee(o)) : 'Free')}
+          ${feeRow(o) ? total(...feeRow(o)) : ''}
           ${o.discount ? total(manual ? 'Not charged' : 'Discount', `−${money(o.discount)}`) : ''}
           ${total('Paid', money(o.total), 'pf-sum')}
         </tfoot>
@@ -384,6 +397,81 @@
     showSheet();
   }
 
+  /* ── side sheet: edit an order (the date, delivery or collection, the address, the contact details). Never the items or the money. ── */
+  let closed = [], slots = [];   // the days the kitchen is closed and the delivery times to choose from, from the server
+  // the delivery time menu in both forms; an older time that is no longer offered stays on the order that has it
+  const slotField = now => `<label><span>Preferred delivery time</span><select class="field" name="time_slot" style="width:100%"><option value="">No preference</option>${[...new Set([...slots, now].filter(Boolean))].map(x => `<option${x === now ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+  const EDITABLE = ['name', 'phone', 'email', 'address', 'unit', 'postal', 'delivery_date'];
+  const canEdit = o => ['new', 'preparing', 'out_for_delivery'].includes(o.status);
+  // one line of an order's history: what changed, from what, to what
+  function changeWord(c) {
+    const name = { date: 'Date', slot: 'Preferred time', how: 'Type', address: 'Address', name: 'Name', phone: 'Mobile', email: 'Email' }[c.what] || c.what;
+    const say = v => !v ? 'none' : c.what === 'date' ? fmtDay(v) : v;
+    return `${esc(name)}: ${esc(say(c.from))} → ${esc(say(c.to))}`;
+  }
+  function openEdit(id) {
+    const o = orders.find(x => x.id === id); if (!o || !canEdit(o)) return;
+    const c = isCollect(o);
+    sheetFor = { type: 'edit', id, before: { ...Object.fromEntries(EDITABLE.map(k => [k, o[k]])), slot: slotOf(o) } };
+    $('#sheetTitle').textContent = `Edit DG-${o.order_no}`;
+    $('#sheetBody').innerHTML = `<form id="editForm" class="new-form" novalidate>
+      <section class="sec"><h3>Delivery or collection</h3>
+        <label><span>Date</span><input class="field" name="delivery_date" type="date" value="${esc(o.delivery_date)}"></label>
+        <p class="mail-tip" id="editDay" style="margin:0"></p>
+        <div class="radios"><label class="check"><input type="radio" name="fulfilment" value="delivery"${c ? '' : ' checked'}> Delivery</label>
+          <label class="check"><input type="radio" name="fulfilment" value="collection"${c ? ' checked' : ''}> Self collection</label></div>
+        <p class="note" id="editFee" hidden></p>
+        <div id="editAddr">
+          <label><span>Address</span><input class="field" name="address" autocomplete="off" maxlength="300" value="${c ? '' : esc(o.address)}"></label>
+          <div class="pair"><label><span>Unit</span><input class="field" name="unit" autocomplete="off" maxlength="40" placeholder="#01-23" value="${c ? '' : esc(o.unit)}"></label>
+            <label><span>Postal code</span><input class="field" name="postal" inputmode="numeric" autocomplete="off" maxlength="6" value="${c ? '' : esc(o.postal)}"></label></div>
+          ${slotField(slotOf(o))}
+        </div></section>
+      <section class="sec"><h3>Customer</h3>
+        <label><span>Name</span><input class="field" name="name" autocomplete="off" maxlength="120" value="${esc(o.name)}"></label>
+        <label><span>Mobile</span><input class="field" name="phone" type="tel" autocomplete="off" maxlength="40" value="${esc(o.phone)}"></label>
+        <label><span>Email</span><input class="field" name="email" type="email" autocomplete="off" maxlength="200" value="${esc(o.email)}"></label></section>
+      <p class="mail-tip" style="margin:0">Items and prices can’t be changed here, because the customer has already paid for them.</p>
+      <label class="check"><input type="checkbox" id="editMail" checked> Email the customer the updated order</label>
+      <p class="err" id="editErr" role="alert"></p>
+      <button class="btn btn-primary btn-lg" type="submit">Save changes</button>
+      <div class="sublinks"><button type="button" data-edit-back>← Back to the order</button></div></form>`;
+    editHints(); showSheet();
+  }
+  // the address shows for delivery only; a word about odd days, and about money when the type changes
+  function editHints() {
+    const f = $('#editForm'), o = sheetFor && orders.find(x => x.id === sheetFor.id); if (!f || !o) return;
+    const collect = f.elements.fulfilment.value === 'collection', v = f.elements.delivery_date.value;
+    $('#editAddr').hidden = collect;
+    const day = v ? fmtDay(v, { weekday: 'long', month: 'long', year: 'numeric' }) : '';
+    $('#editDay').textContent = !v ? '' : closed.includes(v) ? `${day}. The kitchen is closed that day.` : v < sgToday() ? `${day}. That day has passed.` : `${day}.`;
+    $('#editDay').classList.toggle('is-warn', !!v && (closed.includes(v) || v < sgToday()));
+    const fees = collect && !isCollect(o) && fee(o) ? `The customer paid ${money(fee(o))} for delivery. Saving doesn’t refund it: if you want to, refund it in Stripe.`
+      : !collect && isCollect(o) && !fee(o) ? `No delivery fee was paid with this order. Saving doesn’t charge one: if the usual ${money(DELIVERY_FEE)} applies, collect it from the customer.` : '';
+    $('#editFee').hidden = !fees; $('#editFee').textContent = fees;
+  }
+  document.addEventListener('input', e => {
+    const f = e.target.closest('#editForm'); if (!f) return;
+    if (e.target.id !== 'editMail') f.dataset.dirty = '';
+    editHints();
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target; if (f.id !== 'editForm') return;
+    e.preventDefault();
+    const { id, before } = sheetFor, o = orders.find(x => x.id === id), err = $('#editErr'), btn = f.querySelector('button[type=submit]');
+    const email = $('#editMail').checked;
+    let failed = false;
+    err.textContent = ''; busy = true; btn.disabled = true;
+    try {
+      const d = await api('edit', { id, before, email, order: Object.fromEntries(new FormData(f)) });
+      if (o) Object.assign(o, d.order);
+      render(); openOrder(id);
+      toast(`DG-${d.order.order_no} updated${email ? (d.emailed ? ' · customer emailed' : ' · email NOT sent') : ''}`, email && !d.emailed);
+    } catch (x) { err.textContent = x.message; btn.disabled = false; failed = true; }
+    busy = false;
+    if (failed) load();   // if someone else changed the order, opening the form again shows their version (what is typed here stays)
+  });
+
   /* ── side sheet: add an order by hand (taken by phone, WhatsApp, before the shop opened…). No Stripe, no emails. ── */
   const DELIVERY_FEE = 2000;   // flat S$20 (cents); the server works the total out again
   let catalogue = null;
@@ -409,6 +497,7 @@
           <label><span>Address</span><input class="field" name="address" autocomplete="off" maxlength="300"></label>
           <div class="pair"><label><span>Unit</span><input class="field" name="unit" autocomplete="off" maxlength="40" placeholder="#01-23"></label>
             <label><span>Postal code</span><input class="field" name="postal" inputmode="numeric" autocomplete="off" maxlength="6"></label></div>
+          ${slotField('')}
         </div>
         <label><span>Date</span><input class="field" name="delivery_date" type="date" value="${sgToday()}"></label>
         <label><span>Customer’s note</span><input class="field" name="notes" autocomplete="off" maxlength="1000" placeholder="Optional"></label></section>
@@ -468,12 +557,15 @@
     busy = false;
   });
   // closing a half-filled form asks first
-  const keepForm = () => sheetFor && sheetFor.type === 'new' && $('#newForm') && 'dirty' in $('#newForm').dataset && !confirm('Close without adding this order?');
+  const keepForm = () => {
+    const f = sheetFor && (sheetFor.type === 'new' ? $('#newForm') : sheetFor.type === 'edit' ? $('#editForm') : null);
+    return !!f && 'dirty' in f.dataset && !confirm(sheetFor.type === 'new' ? 'Close without adding this order?' : 'Close without saving your changes?');
+  };
 
-  function showSheet() { $('#sheetPrint').hidden = !(sheetFor && sheetFor.type === 'order'); $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
+  function showSheet() { const o = sheetFor && sheetFor.type === 'order' && orders.find(x => x.id === sheetFor.id); $('#sheetPrint').hidden = !o; $('#sheetEdit').hidden = !o || !canEdit(o); $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
   function closeSheet() { $('#sheet').hidden = true; document.body.style.overflow = ''; sheetFor = null; }
   function reopenSheet() {
-    if (!sheetFor || sheetFor.type === 'new') return;   // a form being filled in is never redrawn
+    if (!sheetFor || sheetFor.type === 'new' || sheetFor.type === 'edit') return;   // a form being filled in is never redrawn
     if (sheetFor.type === 'order') openOrder(sheetFor.id); else openCustomer(sheetFor.key);
   }
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden && !keepForm()) closeSheet(); });
@@ -516,6 +608,8 @@
   document.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-print]')) { if (fillPrint()) window.print(); return; }
+    if (t.closest('[data-edit]')) { if (sheetFor && sheetFor.type === 'order') openEdit(sheetFor.id); return; }
+    if (t.closest('[data-edit-back]')) return keepForm() ? undefined : openOrder(sheetFor.id);
     if (t.closest('[data-close]')) return keepForm() ? undefined : closeSheet();
     const mv = t.closest('[data-move]');
     if (mv) { e.stopPropagation(); const o = orders.find(x => x.id === mv.dataset.id); if (o) move(o, mv.dataset.move, mv); return; }
@@ -529,8 +623,8 @@
     if (a.dataset.act === 'refresh') load(true);
     if (a.dataset.act === 'add-order') openNew();
     if (a.dataset.act === 'signout') signOut();
-    if (a.dataset.act === 'csv-orders') csv('daily-ground-orders', ['Order', 'Status', 'Type', 'Date', 'Name', 'Email', 'Phone', 'Address', 'Items', 'Subtotal', 'Delivery', 'Discount', 'Paid', 'Paid at', 'Notes'],
-      orders.map(o => [`DG-${o.order_no}`, label(o.status, o), isCollect(o) ? 'Collection' : 'Delivery', o.delivery_date, o.name, o.email, o.phone, addr(o), itemsShort(o), o.subtotal / 100, fee(o) / 100, (o.discount || 0) / 100, o.total / 100, fmtTime(o.paid_at), o.notes || '']));
+    if (a.dataset.act === 'csv-orders') csv('daily-ground-orders', ['Order', 'Status', 'Type', 'Date', 'Preferred time', 'Name', 'Email', 'Phone', 'Address', 'Items', 'Subtotal', 'Delivery', 'Discount', 'Paid', 'Paid at', 'Notes'],
+      orders.map(o => [`DG-${o.order_no}`, label(o.status, o), isCollect(o) ? 'Collection' : 'Delivery', o.delivery_date, slotOf(o), o.name, o.email, o.phone, addr(o), itemsShort(o), o.subtotal / 100, fee(o) / 100, (o.discount || 0) / 100, o.total / 100, fmtTime(o.paid_at), o.notes || '']));
     if (a.dataset.act === 'csv-customers') csv('daily-ground-customers', ['Name', 'Email', 'Phone', 'Orders', 'Spent', 'First order', 'Last order', 'Addresses'],
       customers().map(c => [c.name, c.email, c.phone, c.count, c.spent / 100, fmtTime(c.first), fmtTime(c.last), [...c.addresses].join(' | ')]));
   });
@@ -559,7 +653,7 @@
       const before = new Set(orders.map(o => o.id));
       const fresh = (d.orders || []).filter(o => !before.has(o.id) && o.status === 'new');
       const first = !orders.length;
-      orders = d.orders || [];
+      orders = d.orders || []; closed = d.closed || []; slots = d.slots || [];
       // keep what's being typed: don't redraw while a kitchen note has focus
       const typing = document.activeElement && document.activeElement.id === 'staffNote';
       if (!typing) { render(); if (sheetFor) reopenSheet(); }

@@ -16,20 +16,20 @@
   date.min = iso(min); date.max = iso(max);
   // days with no delivery or collection (kitchen closed); the server checks these too
   const CLOSED = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08'];
-  const DELIVERY_HOURS = '9am and 5pm';   // deliveries arrive in this window; shown under the delivery date
   const CLOSED_TEXT = '24–26 December, 31 December, 1 January and 5–8 February';
   while (CLOSED.includes(iso(min))) min.setTime(min.getTime() + 86400e3);   // the earliest open day
   date.min = iso(min);
   const earliest = min.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  // date boxes show day/month or month/day depending on the phone's settings, so the picked date is also spelled out
+  // a date in words, for the messages about closed days and dates out of range
   const words = v => new Date(v + 'T12:00:00Z').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const sayDate = () => {
     const kind = collecting() ? 'collection' : 'delivery', v = date.value;
     $('#coDateHint').textContent = v && CLOSED.includes(v)
       ? `Sorry, we're closed on ${words(v)}. No delivery or collection on ${CLOSED_TEXT}.`
       : v && v >= date.min && v <= date.max
-        ? `${kind[0].toUpperCase() + kind.slice(1)} on ${words(v)}${collecting() ? '' : `, between ${DELIVERY_HOURS}`}.`
+        ? ''   // a good date needs no words
         : `Orders need two days. The earliest ${kind} is ${earliest}. Closed ${CLOSED_TEXT}.`;
+    $('#coDateHint').hidden = !$('#coDateHint').textContent;
     $('#coDateHint').classList.toggle('is-bad', !!v && CLOSED.includes(v));
   };
   if (!date.value) date.value = date.min;   // start on the earliest day; the customer can change it
@@ -75,11 +75,16 @@
   // delivery or self collection: collection hides the address and drops the S$20
   const setMode = () => {
     const c = collecting();
-    $('#coAddr').hidden = c; $('#coCollectHint').hidden = !c;
+    $('#coAddr').hidden = c; $('#coCollectHint').hidden = !c; $('#coSlot').hidden = c;
     $('#coDateLabel').textContent = c ? 'Collection date' : 'Delivery date';
     sayDate(); if (ready) paint(FSG.lines());
   };
-  form.addEventListener('change', e => { if (e.target.name === 'fulfilment') setMode(); });
+  form.addEventListener('change', e => {
+    if (e.target.name === 'fulfilment') setMode();
+    if (e.target.name === 'time_slot' && e.target.hasAttribute('aria-invalid')) {   // a time is picked now: both boxes lose the red edge
+      [...form.elements.time_slot].forEach(x => x.removeAttribute('aria-invalid')); msg.textContent = '';
+    }
+  });
   setMode();
   $('#coLines').addEventListener('click', e => {
     const b = e.target.closest('button[data-d]'); if (!b) return;
@@ -99,6 +104,7 @@
       return ['delivery_date', `${picked}Please choose a ${kind} date between ${earliest} and ${words(date.max)}.`];
     }
     if (CLOSED.includes(d.delivery_date)) return ['delivery_date', `We're closed on ${words(d.delivery_date)}. No delivery or collection on ${CLOSED_TEXT}, please pick another day.`];
+    if (d.fulfilment !== 'collection' && !d.time_slot) return ['time_slot', 'Please choose a preferred delivery time.'];
     return null;
   };
 
@@ -107,11 +113,12 @@
     const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
     form.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
     const bad = check(d);
-    if (bad) { msg.textContent = bad[1]; const f = form.elements[bad[0]]; f.setAttribute('aria-invalid', 'true'); f.focus(); return; }
+    if (bad) { msg.textContent = bad[1]; const el = form.elements[bad[0]], f = el instanceof RadioNodeList ? el[0] : el; (el instanceof RadioNodeList ? [...el] : [el]).forEach(x => x.setAttribute('aria-invalid', 'true')); f.focus(); return; }
     try { localStorage.setItem(SAVE, JSON.stringify({ fulfilment: d.fulfilment, name: d.name, phone: d.phone, email: d.email, address: d.address, unit: d.unit, postal: d.postal })); } catch { /* private mode */ }
 
     pay.disabled = true; pay.textContent = 'Opening payment…'; msg.textContent = '';
     try {
+      if (d.fulfilment === 'collection') delete d.time_slot;   // picked, then switched to self collection
       const { dg_trap_7q: company, ...customer } = d;   // hidden robot trap; named so browser autofill leaves it alone
       const r = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

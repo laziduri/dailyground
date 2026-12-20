@@ -139,6 +139,7 @@ td small { display: block; color: var(--dim); font-size: 12px; }
 .oc-ref { font-weight: 600; }
 .oc-date { font-size: 12.5px; color: var(--dim); white-space: nowrap; }
 .oc-name { margin: 3px 0 6px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.oc-slot { font-size: 12.5px; color: var(--dim); margin: -2px 0 6px; }
 .oc-items { color: #c9c9cf; font-size: 12.5px; margin-bottom: 8px; }
 .oc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .oc-foot strong { font-weight: 600; }
@@ -181,8 +182,8 @@ textarea.field { width: 100%; resize: vertical; min-height: 70px; }
 .new-form label:not(.check) { display: grid; gap: 5px; }
 .new-form label:not(.check) > span { font-size: 12px; color: var(--dim); }
 .new-form input.field { width: 100%; }
-.new-form #newAddr { display: grid; gap: 10px; }
-.new-form #newAddr[hidden] { display: none; }
+.new-form #newAddr, .new-form #editAddr { display: grid; gap: 10px; }
+.new-form #newAddr[hidden], .new-form #editAddr[hidden] { display: none; }
 .new-form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .new-form .radios { display: flex; gap: 20px; }
 .new-items { display: grid; gap: 8px; }
@@ -240,6 +241,8 @@ textarea.field { width: 100%; resize: vertical; min-height: 70px; }
 
 /* ── printing one order (Print in the order sheet, or ⌘P while one is open): only the order form goes on paper ── */
 .sheet-head .btn { flex: none; }
+input.field[type="date"] { color-scheme: dark; }   /* a calendar icon that shows on the dark field */
+.mail-tip.is-warn { color: var(--orange); }   /* the edit form: a closed or past day */
 .print { display: none; }
 @media print {
   @page { margin: 12mm; }

@@ -1,14 +1,18 @@
 /* POST /api/admin  { action, ... }   The orders board (orders.html) talks only to this.
      login   { email, password }      → { access_token, refresh_token, email }   (only for accounts listed in public.admins)
      refresh { refresh_token }        → same
-     list                             → { orders }
+     list                             → { orders, closed, slots }   closed: the days the kitchen is closed; slots: the delivery times to choose from
      move    { id, status, email }    → { order, emailed }   moves an order to another column; email: tell the customer
      note    { id, staff_notes }      → { order }
      resend  { id, kind }             → { order, emailed, error }   sends one of the customer's emails again
      mailstatus { id }                → { status }   where each email got to, from Resend
+     edit    { id, order, before, email } → { order, emailed }   changes the date, delivery or collection, address and contact
+                                        details; never the items or the money. before: those details as the form showed them, so two
+                                        people can't overwrite each other. email: tell the customer
      create  { order }                → { order }   staff type in an order taken outside the shop: no Stripe, no emails
    Every action but login and refresh needs  Authorization: Bearer <access_token>. */
 const B = require('./_lib/backend');
+const { CLOSED } = require('./checkout');
 const NEXT = ['new', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const CUSTOMER_MAILS = ['received', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 const STAMP = { preparing: 'preparing_at', out_for_delivery: 'out_for_delivery_at', delivered: 'delivered_at' };
@@ -19,19 +23,12 @@ const ADD_STATUS = ['new', 'preparing', 'out_for_delivery', 'delivered'];
 const HOURLY_ROOM = 40;      // the database refuses more than 60 new orders an hour (orders_flood_guard); staff stop at 40 so the shop keeps its share
 const byId = Object.fromEntries(B.catalogue.products.map(p => [p.id, p]));
 
-// An order typed in by staff. Answers { row } ready to save, or { error } in words staff can act on.
-function manualOrder(c, by) {
-  const s = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
-  const lines = [];
-  for (const it of Array.isArray(c.items) ? c.items.slice(0, 50) : []) {
-    const p = byId[it && it.id], qty = Number(it && it.qty);
-    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 500) return { error: 'One of the items is not in the shop any more. Close this form and open it again.' };
-    lines.push({ id: p.id, name: p.name, price: p.price, qty });
-  }
-  if (!lines.length) return { error: 'Add at least one item.' };
+const s = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+// Who an order is for, where it goes and when, as typed by staff. Answers { cu } ready to save, or { error } in words staff can act on.
+function details(c) {
   const cu = {
     name: s(c.name, 120), phone: s(c.phone, 40), email: s(c.email, 200), address: s(c.address, 300),
-    unit: s(c.unit, 40) || null, postal: s(c.postal, 6), delivery_date: s(c.delivery_date, 10), notes: s(c.notes, 1000) || null,
+    unit: s(c.unit, 40) || null, postal: s(c.postal, 6), delivery_date: s(c.delivery_date, 10),
   };
   if (!cu.name) return { error: 'Add the customer’s name.' };
   if (cu.phone.replace(/\D/g, '').length < 8) return { error: 'Add the customer’s mobile number.' };
@@ -42,8 +39,44 @@ function manualOrder(c, by) {
     if (cu.address.length < 3 || cu.address === B.COLLECT) return { error: 'Add the delivery address.' };
     if (!/^\d{6}$/.test(cu.postal)) return { error: 'Add a 6-digit postal code.' };
   }
-  // any real day, past or future: these are orders taken elsewhere, so the shop's two-day rule and closed days do not apply
-  if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(Date.parse(cu.delivery_date + 'T00:00:00Z'))) return { error: 'Choose the delivery or collection date.' };
+  // any real day, past or future: staff decide, so the shop's two-day rule and closed days do not apply
+  const day = new Date(cu.delivery_date + 'T00:00:00Z');
+  if (!/^\d{4}-\d\d-\d\d$/.test(cu.delivery_date) || isNaN(day) || day.toISOString().slice(0, 10) !== cu.delivery_date) return { error: 'Choose the delivery or collection date.' };
+  const slot = collect ? '' : s(c.time_slot, 40);   // the preferred delivery time, or none
+  return { cu, collect, slot };
+}
+
+// What differs between an order and its new details, for its history: [{ what, from, to }]
+const EDITABLE = ['name', 'phone', 'email', 'address', 'unit', 'postal', 'delivery_date'];
+const EDIT_STATUS = ['new', 'preparing', 'out_for_delivery'];   // not once it is done or cancelled
+const place = o => o.address === B.COLLECT ? B.COLLECT : [o.address, o.unit, `Singapore ${o.postal}`].filter(Boolean).join(', ');
+function changesOf(o, n, slot) {
+  const how = x => x.address === B.COLLECT ? B.COLLECT : 'Delivery', out = [];
+  const add = (what, from, to) => { if (from !== to) out.push({ what, from, to }); };
+  add('date', o.delivery_date, n.delivery_date);
+  add('slot', B.slotOf(o), slot);
+  add('how', how(o), how(n));
+  if (place(o) !== place(n)) {   // the address given up or taken on is kept, so switching to collection never loses it
+    const from = how(o) === 'Delivery' ? place(o) : '', to = how(n) === 'Delivery' ? place(n) : '';
+    out.push({ what: 'address', from, to });
+  }
+  add('name', o.name, n.name); add('phone', o.phone, n.phone); add('email', o.email, n.email);
+  return out;
+}
+
+// An order typed in by staff. Answers { row } ready to save, or { error } in words staff can act on.
+function manualOrder(c, by) {
+  const lines = [];
+  for (const it of Array.isArray(c.items) ? c.items.slice(0, 50) : []) {
+    const p = byId[it && it.id], qty = Number(it && it.qty);
+    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 500) return { error: 'One of the items is not in the shop any more. Close this form and open it again.' };
+    lines.push({ id: p.id, name: p.name, price: p.price, qty });
+  }
+  if (!lines.length) return { error: 'Add at least one item.' };
+  const { cu, collect, slot, error } = details(c);
+  if (error) return { error };
+  if (slot && !B.SLOTS.includes(slot)) return { error: 'Choose a delivery time from the list.' };
+  cu.notes = s(c.notes, 1000) || null;
   const status = ADD_STATUS.includes(c.status) ? c.status : 'new';
   const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const full = subtotal + (collect ? 0 : DELIVERY_FEE);
@@ -51,7 +84,7 @@ function manualOrder(c, by) {
   if (!Number.isInteger(paid) || paid < 0 || paid > full) return { error: `Amount paid must be between S$0 and ${B.money(full)}.` };
   return { row: {
     ...cu, status, items: lines, subtotal, total: paid, discount: full - paid, paid_at: new Date().toISOString(),
-    emails: [{ kind: 'manual', by, at: new Date().toISOString() }],   // not an email: marks the order as typed in by staff, and by whom
+    emails: B.withSlot([{ kind: 'manual', by, at: new Date().toISOString() }], slot),   // not an email: marks the order as typed in by staff, and by whom
   } };
 }
 
@@ -90,7 +123,7 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       // every paid order (newest 1000): the board, the dashboard and the customer list are all worked out from these
       const orders = await B.db(`/orders?select=${FIELDS}&status=neq.unpaid&order=order_no.desc&limit=1000`);
-      return res.status(200).json({ orders });
+      return res.status(200).json({ orders, closed: CLOSED, slots: B.SLOTS });
     }
 
     if (b.action === 'create') {
@@ -107,6 +140,28 @@ module.exports = async (req, res) => {
     if (b.action === 'note') {
       const o = await B.db(`/orders?id=eq.${id}&select=${FIELDS}`, { method: 'PATCH', prefer: 'return=representation', body: { staff_notes: String(b.staff_notes || '').slice(0, 2000) || null } });
       return o[0] ? res.status(200).json({ order: o[0] }) : res.status(404).json({ error: 'No such order.' });
+    }
+
+    if (b.action === 'edit') {
+      const o = (await B.db(`/orders?id=eq.${id}&status=neq.unpaid&select=${FIELDS}`))[0];
+      if (!o) return res.status(404).json({ error: 'No such order.' });
+      if (!EDIT_STATUS.includes(o.status)) return res.status(400).json({ error: 'This order is done or cancelled. Move it back first, then edit it.' });
+      const was = b.before || {};
+      if (EDITABLE.some(k => (o[k] || '') !== (was[k] || '')) || B.slotOf(o) !== (was.slot || '')) return res.status(409).json({ error: 'Someone else has just changed this order. Close this form and open it again to see the latest.' });
+      const { cu, slot, error } = details(b.order || {});
+      if (error) return res.status(400).json({ error });
+      if (slot && !B.SLOTS.includes(slot) && slot !== B.slotOf(o)) return res.status(400).json({ error: 'Choose a delivery time from the list.' });
+      const changes = changesOf(o, cu, slot);
+      if (!changes.length) return res.status(400).json({ error: 'Nothing has been changed.' });
+
+      // saved together with its line in the history, and only if the order hasn't moved on in the meantime
+      const log = [...B.withSlot(o.emails, slot), { kind: 'edited', by: who.email, at: new Date().toISOString(), changes }];
+      const saved = (await B.db(`/orders?id=eq.${id}&status=eq.${o.status}&select=${FIELDS}`, { method: 'PATCH', prefer: 'return=representation', body: { ...cu, emails: log } }))[0];
+      if (!saved) return res.status(409).json({ error: 'This order has just moved on. Close this form and open it again to see the latest.' });
+      if (!b.email) return res.status(200).json({ order: saved, emailed: false });
+      const r = await B.send(saved.email, B.MAIL.changed(saved, B.siteOf(req)));
+      const order = (await B.db(`/orders?id=eq.${id}&select=${FIELDS}`, { method: 'PATCH', prefer: 'return=representation', body: { emails: [...log, B.logged('changed', saved.email, r, who.email)] } }).catch(() => []))[0] || saved;
+      return res.status(200).json({ order, emailed: r.ok });
     }
 
     if (b.action === 'move') {

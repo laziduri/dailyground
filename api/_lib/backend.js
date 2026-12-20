@@ -109,11 +109,22 @@ const COLLECT = 'Self collection';
 const COLLECT_AT = 'Daily Ground Cafe, 619D Bukit Timah Road, Singapore 269724';
 const COLLECT_MAP = 'https://www.google.com/maps/search/?api=1&query=Daily+Ground+Cafe+619D+Bukit+Timah+Road+Singapore+269724';
 const isCollect = o => o && o.address === COLLECT;
+/* The delivery time a customer prefers, picked at checkout. The words are the value everywhere (checkout.html has the same two).
+   It is kept as { kind: 'slot', slot } in the order's "emails" log, beside 'manual' and 'edited', so no database change is needed. */
+const SLOTS = ['10am to 2pm', '12pm to 5pm'];
+const slotOf = o => isCollect(o) ? '' : ((o.emails || []).find(m => m.kind === 'slot') || {}).slot || '';
+const withSlot = (log, slot) => [...(slot ? [{ kind: 'slot', slot }] : []), ...(log || []).filter(m => m.kind !== 'slot')];
 const fullAddress = o => isCollect(o) ? COLLECT : [o.address, o.unit, o.postal ? `Singapore ${o.postal}` : ''].filter(Boolean).join(', ');
-const deliveryFee = o => isCollect(o) ? 0 : Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
+// what was paid for delivery. Normally 0 for collection; an order staff switched to collection afterwards still shows the fee that was paid
+const deliveryFee = o => Math.max(0, (o.total || 0) + (o.discount || 0) - (o.subtotal || 0));
+// staff switched this order from collection to delivery (api/admin.js "edit"), so no fee was ever charged: that is not "Free"
+const switchedToDelivery = o => !isCollect(o) && (o.emails || []).some(m => m.kind === 'edited' && (m.changes || []).some(c => c.what === 'how' && c.to === 'Delivery'));
+// the delivery row of an order's totals: [name, words], or null when there is nothing to say
+const feeRow = o => isCollect(o) ? (deliveryFee(o) ? ['Delivery fee paid', money(deliveryFee(o))] : null)
+  : ['Delivery', deliveryFee(o) ? money(deliveryFee(o)) : switchedToDelivery(o) ? 'Not charged' : 'Free'];
 const how = o => isCollect(o) ? 'Collection' : 'Delivery';
 const totals = o => `
-  ${isCollect(o) ? '' : `<tr><td style="padding:10px 0">Delivery</td><td style="padding:10px 0;text-align:right">${deliveryFee(o) ? money(deliveryFee(o)) : 'Free'}</td></tr>`}
+  ${feeRow(o) ? `<tr><td style="padding:10px 0">${feeRow(o)[0]}</td><td style="padding:10px 0;text-align:right">${feeRow(o)[1]}</td></tr>` : ''}
   ${o.discount ? `<tr><td style="padding:10px 0">Discount</td><td style="padding:10px 0;text-align:right">−${money(o.discount)}</td></tr>` : ''}
   <tr><td style="padding:12px 0;font-weight:bold">Total paid</td><td style="padding:12px 0;text-align:right;font-weight:bold">${money(o.total)}</td></tr>`;
 
@@ -137,11 +148,12 @@ const orderBlock = o => `
     <tr><td style="padding:16px 18px">
       <strong>Order</strong> ${esc(orderRef(o))}<br>
       <strong>${how(o)}</strong> ${esc(longDate(o.delivery_date))}<br>
+      ${slotOf(o) ? `<strong>Preferred time</strong> ${esc(slotOf(o))}<br>` : ''}
       ${isCollect(o) ? `<strong>Self collection</strong> by ${esc(o.name)}<br><strong>Address</strong> ${esc(COLLECT_AT)} · <a href="${COLLECT_MAP}" style="color:#111">Open in Google Maps</a><br>` : `<strong>To</strong> ${esc(o.name)}, ${esc(fullAddress(o))}<br>`}
       <strong>Mobile</strong> ${esc(o.phone)}
       ${o.notes ? `<br><strong>Notes</strong> ${esc(o.notes)}` : ''}
     </td></tr></table>`;
-const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${isCollect(o) ? '' : `Delivery ${deliveryFee(o) ? money(deliveryFee(o)) : 'Free'}\n`}${o.discount ? `Discount -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${isCollect(o) ? `Self collection by ${o.name}\nAddress ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
+const orderText = o => `Order ${orderRef(o)}\n\n${itemsText(o)}\n${feeRow(o) ? `${feeRow(o).join(' ')}\n` : ''}${o.discount ? `Discount -${money(o.discount)}\n` : ''}Total paid ${money(o.total)}\n\n${how(o)} ${longDate(o.delivery_date)}\n${slotOf(o) ? `Preferred time ${slotOf(o)}\n` : ''}${isCollect(o) ? `Self collection by ${o.name}\nAddress ${COLLECT_AT}\nMap ${COLLECT_MAP}` : `To ${o.name}, ${fullAddress(o)}`}\nMobile ${o.phone}${o.notes ? `\nNotes ${o.notes}` : ''}`;
 const first = o => esc(String(o.name).split(' ')[0]);
 const isCny = o => (o.items || []).some(l => String(l.id || '').startsWith('cny-'));
 const thanksFor = o => isCny(o) ? 'Thank you for choosing Two Bakers, and happy Lunar New Year.' : 'Thank you for choosing Daily Ground, and merry Christmas.';
@@ -155,7 +167,7 @@ const MAIL = {
   }),
   // to the boss, once payment arrives
   notify: (o, site) => ({
-    subject: `New order ${orderRef(o)} · ${money(o.total)} · ${isCollect(o) ? 'collect' : 'deliver'} ${longDate(o.delivery_date)}`,
+    subject: `New order ${orderRef(o)} · ${money(o.total)} · ${isCollect(o) ? 'collect' : 'deliver'} ${longDate(o.delivery_date)}${slotOf(o) ? `, ${slotOf(o)}` : ''}`,
     html: layout(site, `New order ${esc(orderRef(o))}`, `${esc(o.name)} · ${esc(o.email)} · ${esc(o.phone)}<br><a href="${site}/orders" style="color:#111">Open the orders board</a>`, orderBlock(o)),
     text: `New order ${orderRef(o)} from ${o.name} (${o.email}, ${o.phone})\n\n${orderText(o)}\n\nOrders board: ${site}/orders`,
   }),
@@ -186,6 +198,12 @@ const MAIL = {
     subject: `${isCollect(o) ? 'Collected' : 'Delivered'}: ${orderRef(o)} · ${o.name}`,
     html: layout(site, `${esc(orderRef(o))} ${isCollect(o) ? 'collected' : 'delivered'}`, `Marked as ${isCollect(o) ? 'collected' : 'delivered'}${o.delivered_by ? ` by ${esc(o.delivered_by)}` : ''}.`, orderBlock(o)),
     text: `${orderRef(o)} was marked as delivered.\n\n${orderText(o)}`,
+  }),
+  // staff changed the date, the address or the contact details (only when they tick the box)
+  changed: (o, site) => ({
+    subject: `Your order ${orderRef(o)} has been updated`,
+    html: layout(site, 'Your order has been updated', `Hi ${first(o)}, we’ve updated your order. ${isCollect(o) ? `It’s now for collection on ${esc(longDate(o.delivery_date))} at ${esc(COLLECT_AT)}.` : `It’s now for delivery on ${esc(longDate(o.delivery_date))} to ${esc(fullAddress(o))}.`} Reply to this email if anything looks wrong.`, orderBlock(o)),
+    text: `Hi ${o.name}, we've updated your order. ${isCollect(o) ? `It's now for collection on ${longDate(o.delivery_date)} at ${COLLECT_AT}.` : `It's now for delivery on ${longDate(o.delivery_date)} to ${fullAddress(o)}.`} Reply to this email if anything looks wrong.\n\n${orderText(o)}`,
   }),
   cancelled: (o, site) => ({
     subject: `Your order ${orderRef(o)} has been cancelled`,
@@ -222,7 +240,7 @@ async function settle(sessionId, site) {
       await db(`/orders?id=eq.${o.id}`, { method: 'PATCH', body: { emails: [...(o.emails || []), logged('received', o.email, a), logged('notify', NOTIFY, b)] } }).catch(() => {});
     }
   }
-  return (await db(`/orders?select=order_no,status,name,delivery_date,email,address&id=eq.${encodeURIComponent(id)}`))[0] || null;
+  return (await db(`/orders?select=order_no,status,name,delivery_date,email,address,emails&id=eq.${encodeURIComponent(id)}`))[0] || null;
 }
 
-module.exports = { COLLECT, catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, logged, mailStatus, MAIL, settle };
+module.exports = { COLLECT, SLOTS, slotOf, withSlot, catalogue, STRIPE, NOTIFY, dbReady, siteOf, money, orderRef, sgToday, addDays, db, auth, adminFrom, stripe, send, logged, mailStatus, MAIL, settle };

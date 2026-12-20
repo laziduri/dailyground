@@ -185,6 +185,7 @@
 .cny-page .co-sum .cart-empty a { color: var(--red); }
 .cny-page .co-choice label > span { border-color: rgba(43, 21, 18, .22); background: var(--rice-2); }
 .cny-page .co-choice input:checked + span { border-color: var(--ink-c); background: rgba(142, 27, 27, .06); }
+.cny-page .co-choice input[aria-invalid="true"]:not(:checked) + span { border-color: var(--cinnabar); }
 .cny-page .co-choice input:focus-visible + span { outline-color: var(--ink-c); }
 .cny-page .co-collect { border-color: rgba(43, 21, 18, .22); background: var(--rice-2); }
 .cny-page .co-collect-label { text-transform: none; letter-spacing: .01em; font-size: 14px; }
