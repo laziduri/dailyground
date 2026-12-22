@@ -329,3 +329,27 @@
 
 /* cookie hero: the four jars sit in the right half of the photo; keep that half in view when the photo is cropped */
 .xmas-page .xh-scene[data-scene="cookies"] .xh-bg, .xmas-page .xh-scene[data-scene="tarts"] .xh-bg, .xmas-page .xh-scene[data-scene="logs"] .xh-bg { object-position: 100% 60%; }
+
+/* ───────── The New Year shop banner under the hero (links to /cny), in the New Year page's lacquer red and type ───────── */
+.xny { max-width: 1560px; margin: 0 auto; padding: clamp(56px, 8vh, 96px) var(--pad) 0; }
+.xny-card { position: relative; display: grid; align-items: center; min-height: clamp(340px, 34vw, 520px); overflow: hidden; border-radius: 4px; background: #8e1b1b; color: #f4ebdd; }
+.xny-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 56%; transition: transform 1.4s var(--ease); }
+.xny-card:hover .xny-bg { transform: scale(1.03); }
+.xny-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 48% 78% at 18% 52%, rgba(52, 8, 10, .8) 0%, rgba(52, 8, 10, .46) 52%, rgba(52, 8, 10, 0) 100%); }
+.xny-copy { position: relative; z-index: 1; box-sizing: border-box; width: min(500px, 44%); padding: clamp(32px, 4vw, 64px); }
+.xmas-page .xny-title { font-family: "Instrument Serif", "Times New Roman", serif; text-transform: none; letter-spacing: -.005em; line-height: 1.02; font-size: clamp(40px, 4vw, 64px); margin: 0 0 16px; color: #f4ebdd; }
+.xny-line { font-size: 17px; line-height: 1.55; color: rgba(244, 235, 221, .88); margin: 0 0 10px; }
+.xny-offer { font-size: 15px; line-height: 1.5; color: #d9b46e; margin: 0; }
+.xny-btn { display: inline-flex; align-items: center; gap: 14px; margin-top: 26px; padding: 14px 26px; border-radius: 6px; background: #f4ebdd; color: #5a0f12; font-size: 16px; letter-spacing: .01em; transition: background .35s, color .35s; }
+.xny-card:hover .xny-btn { background: #d9b46e; color: #2b1512; }
+.xny-card:hover .xny-btn .arrow { width: 30px; }
+.xny-card:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 700px) {
+  .xny-card { display: block; min-height: 0; }
+  .xny-bg { position: relative; inset: auto; height: auto; aspect-ratio: 4 / 3; object-position: 50% 62%; }
+  .xny-card::after { display: none; }
+  .xny-copy { width: auto; padding: 24px 20px 28px; }
+  .xmas-page .xny-title { font-size: 38px; }
+  .xny-line { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .xny-bg { transition: none; } }

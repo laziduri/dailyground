@@ -26,7 +26,17 @@
   hero.addEventListener('focusout', () => hold(false));
   document.addEventListener('visibilitychange', () => hold(document.hidden));
 
+  // the New Year banner's offer line follows products.json ("offers"); it goes once the early bird has ended
+  const newYearOffer = d => {
+    const el = $('#xnyOffer'), eb = (d.offers || {}).earlyBird; if (!el) return;
+    const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    if (!eb || (eb.until && today > eb.until)) return el.remove();
+    const until = eb.until ? new Date(eb.until + 'T12:00:00Z').toLocaleDateString('en-SG', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
+    el.textContent = `Early bird ${eb.percent}% off orders above S$${eb.min % 100 ? (eb.min / 100).toFixed(2) : eb.min / 100}${until ? `, until ${until}` : ''}.`;
+  };
+
   const fill = d => {
+    newYearOffer(d);
     const by = Object.fromEntries(d.products.map(p => [p.id, p]));
     const xmas = d.products.filter(p => p.id.startsWith('xmas-'));
 
