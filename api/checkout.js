@@ -47,6 +47,7 @@ module.exports = async (req, res) => {
     const p = byId[it && it.id];
     const qty = Number(it && it.qty);
     if (!p || !Number.isInteger(qty) || qty < 1 || qty > 50) return bad(res, 'Something in your bag is no longer available. Please refresh the shop.');
+    if (p.soldOut) return bad(res, `${p.name} is sold out. Please remove it from your bag.`);
     lines.push({ p, qty });
   }
 

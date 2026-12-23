@@ -502,7 +502,7 @@
         <label><span>Date</span><input class="field" name="delivery_date" type="date" value="${sgToday()}"></label>
         <label><span>Customer’s note</span><input class="field" name="notes" autocomplete="off" maxlength="1000" placeholder="Optional"></label></section>
       <section class="sec"><h3>Items</h3><div class="new-items">
-        ${catalogue.map(p => `<label><span>${esc(p.name)} <small>${money(p.price)}</small></span><input class="field" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0" data-item="${esc(p.id)}"></label>`).join('')}</div></section>
+        ${catalogue.map(p => `<label><span>${esc(p.name)} <small>${money(p.price)}${p.soldOut ? ' · sold out in the shop' : ''}</small></span><input class="field" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0" data-item="${esc(p.id)}"></label>`).join('')}</div></section>
       <section class="sec"><h3>Payment</h3>
         <div class="lines" id="newSum"></div>
         <label style="margin-top:12px"><span>Amount paid (S$)</span><input class="field" name="paid" type="number" inputmode="decimal" min="0" step="0.01"></label>

@@ -43,12 +43,12 @@
           <p class="pd-price"><i>${esc(p.serves || 'Price')}</i> <span>${money(p.price)}</span></p>
           <p class="pd-desc">${esc(p.desc)}</p>
           ${p.includes ? `<ul class="xf-list">${p.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-          <div class="pd-buy">
+          ${p.soldOut ? `<div class="pd-buy"><button class="btn btn-solid" disabled>Sold out</button></div>` : `<div class="pd-buy">
             <div class="cart-qty" role="group" aria-label="Quantity">
               <button id="qLess" aria-label="One less">−</button><output id="qNum">1</output><button id="qMore" aria-label="One more">+</button>
             </div>
             <button class="btn btn-solid" id="pdAdd">Add to bag · <span id="pdSum">${money(p.price)}</span></button>
-          </div>
+          </div>`}
           <p class="pd-fine">Delivery details are entered at checkout. Payments are processed securely by Stripe.</p>
         </div>
       </section>
@@ -59,10 +59,12 @@
     main.querySelectorAll('.shop-card').forEach((c, i) => { c.style.setProperty('--d', `${i * 110}ms`); requestAnimationFrame(() => c.classList.add('is-in')); });
 
     let q = 1;
+    if (!p.soldOut) {
     const setQ = n => { q = Math.max(1, Math.min(50, n)); $('#qNum').textContent = q; $('#pdSum').textContent = money(p.price * q); };
     $('#qLess').addEventListener('click', () => setQ(q - 1));
     $('#qMore').addEventListener('click', () => setQ(q + 1));
     $('#pdAdd').addEventListener('click', () => { FSG.add(p.id, q, { from: $('#pdMain img, #pdMain video') }).then(FSG.open); });
+    }
 
     const thumbs = $('#pdThumbs');
     if (thumbs) thumbs.addEventListener('click', e => {

@@ -133,3 +133,9 @@
 
 /* add to bag: the product photo flies into the bag (bag.js) */
 .fly-img { position: fixed; z-index: 400; object-fit: cover; pointer-events: none; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); will-change: transform, opacity; }
+
+/* sold out (products.json "soldOut"): a "Sold out" label in the middle of the photo, no bag button */
+.shop-sold { position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); padding: 10px 20px; border: 1px solid rgba(255, 255, 255, .7); background: rgba(0, 0, 0, .62); color: #fff; font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+.shop-card.is-sold-out:hover .shop-stage img { transform: none; }
+.cart-line.is-sold-out .cart-info span { color: var(--cream-dim); }
+.pd-buy .btn:disabled { opacity: .5; cursor: not-allowed; }

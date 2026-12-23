@@ -32,7 +32,9 @@ window.FSG = (() => {
 </div>`);
 
   const bag = $('#bag'), drawer = $('#cart'), list = $('#cartList'), total = $('#cartTotal'), go = $('#cartCheckout'), msg = $('#cartMsg');
-  const lines = () => Object.entries(cart).filter(([id, q]) => byId[id] && q > 0).map(([id, q]) => ({ ...byId[id], qty: q }));
+  // what can be bought: sold-out products stay in the bag only to be shown and removed, never counted or sent to checkout
+  const lines = () => Object.entries(cart).filter(([id, q]) => byId[id] && !byId[id].soldOut && q > 0).map(([id, q]) => ({ ...byId[id], qty: q }));
+  const soldOutLines = () => Object.entries(cart).filter(([id, q]) => byId[id] && byId[id].soldOut && q > 0).map(([id]) => byId[id]);
 
   /* New Year offers, from the numbers in products.json ("offers"). They count the New Year items in the bag at full price:
        early bird     a % off every New Year item once they add up to offers.earlyBird.min (until its last day, if one is set)
@@ -82,7 +84,17 @@ window.FSG = (() => {
           </div>
         </div>
         <button class="cart-remove" data-d="x" aria-label="Remove ${esc(l.name)}">Remove</button>
-      </li>`).join('') : '<li class="cart-empty">Your bag is empty.</li>';
+      </li>`).join('') + soldOutLines().map(l => `
+      <li class="cart-line is-sold-out" data-id="${esc(l.id)}">
+        <img src="${esc(l.img)}" alt="" width="72" height="72">
+        <div class="cart-info"><h3>${esc(l.name)}</h3><span>Sold out, not included</span></div>
+        <button class="cart-remove" data-d="x" aria-label="Remove ${esc(l.name)}">Remove</button>
+      </li>`).join('') : (soldOutLines().length ? soldOutLines().map(l => `
+      <li class="cart-line is-sold-out" data-id="${esc(l.id)}">
+        <img src="${esc(l.img)}" alt="" width="72" height="72">
+        <div class="cart-info"><h3>${esc(l.name)}</h3><span>Sold out, not included</span></div>
+        <button class="cart-remove" data-d="x" aria-label="Remove ${esc(l.name)}">Remove</button>
+      </li>`).join('') : '<li class="cart-empty">Your bag is empty.</li>');
     total.textContent = money(ls.reduce((s, l) => s + l.price * l.qty, 0));
     const d = deal(ls), hint = dealHint(d, { done: true });
     $('#cartDeal').hidden = !d.early;
@@ -116,6 +128,7 @@ window.FSG = (() => {
     a.onfinish = finish; a.oncancel = finish;
   });
   const add = (id, qty = 1, { from } = {}) => {
+    if (byId[id] && byId[id].soldOut) return Promise.resolve();   // sold out: nothing goes in the bag
     setQty(id, (cart[id] || 0) + qty);
     return fly(from);
   };
@@ -147,13 +160,13 @@ window.FSG = (() => {
   const card = (p, { brand = false, size = false } = {}) => {   // size: the pack size (p.serves) under the name
     const href = `product?id=${encodeURIComponent(p.id)}`;
     return `
-      <li class="shop-card">
-        <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"${/assets\/tart-/.test(p.img) ? ' class="is-spin"' : ''}></a>
+      <li class="shop-card${p.soldOut ? ' is-sold-out' : ''}">
+        <a class="shop-stage" href="${href}"><img src="${esc(p.img)}" alt="${esc(p.name)}" width="480" height="480" loading="lazy"${/assets\/tart-/.test(p.img) ? ' class="is-spin"' : ''}>${p.soldOut ? '<span class="shop-sold">Sold out</span>' : ''}</a>
         ${brand && p.brand ? `<span class="shop-brand">${esc(p.brand)}</span>` : ''}
         <div class="shop-row"><h2><a href="${href}">${esc(p.name)}</a></h2><span class="shop-price">${money(p.price)}</span></div>
         ${size && p.serves ? `<span class="shop-size">${esc(p.serves)}</span>` : ''}
         <p>${esc(p.desc)}</p>
-        <button class="shop-add" data-id="${esc(p.id)}" aria-label="Add ${esc(p.name)} to bag">${BAG_ICON}</button>
+        ${p.soldOut ? '' : `<button class="shop-add" data-id="${esc(p.id)}" aria-label="Add ${esc(p.name)} to bag">${BAG_ICON}</button>`}
       </li>`;
   };
   document.addEventListener('click', e => {

@@ -42,7 +42,7 @@
 
     const items = ids => ids.map(id => {
       const p = by[id];
-      return `<li><a href="${link(p)}"><span>${esc(p.name)}</span><i>${money(p.price)}</i></a></li>`;
+      return `<li><a href="${link(p)}"><span>${esc(p.name)}</span><i>${p.soldOut ? 'Sold out' : money(p.price)}</i></a></li>`;
     }).join('');
     $('#heroTarts').innerHTML = items(['xmas-apple-cinnamon-tart', 'xmas-chocolate-hazelnut-tart', 'xmas-yuzu-lemon-tart']);
     $('#heroLogs').innerHTML = items(['xmas-hazelnut-chocolate-log', 'xmas-mini-log']);
@@ -54,8 +54,8 @@
       <p class="xh-eye">Daily Ground, ${esc(f.serves.toLowerCase())}</p>
       <h2 class="xh-title">Christmas<br>Feast Box</h2>
       <ul class="xh-items">
-        <li><a href="${link(f)}"><span>${esc(f.name)}</span><i>${money(f.price)}</i></a></li>
-        ${['xmas-bbq-pork-ribs', 'xmas-beef-lasagne'].map(id => `<li><a href="${link(by[id])}"><span>${esc(by[id].name)}</span><i>${money(by[id].price)}</i></a></li>`).join('')}
+        <li><a href="${link(f)}"><span>${esc(f.name)}</span><i>${f.soldOut ? 'Sold out' : money(f.price)}</i></a></li>
+        ${['xmas-bbq-pork-ribs', 'xmas-beef-lasagne'].map(id => `<li><a href="${link(by[id])}"><span>${esc(by[id].name)}</span><i>${by[id].soldOut ? 'Sold out' : money(by[id].price)}</i></a></li>`).join('')}
       </ul>
       <div class="xf-cta">
         <a class="xh-more" href="${link(f)}">Order the feast <span class="arrow" aria-hidden="true"></span></a>

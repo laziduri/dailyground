@@ -1,6 +1,6 @@
 {
  "currency": "sgd",
- "note": "Christmas specials (xmas- ids) and Two Bakers Chinese New Year (cny- ids). price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser.",
+ "note": "Christmas specials (xmas- ids) and Two Bakers Chinese New Year (cny- ids). price is in cents (5280 = S$52.80). Checkout always uses these prices, never the browser. \"soldOut\": true on a product shows it as sold out and stops it being bought; remove the line to sell it again.",
  "offers": {
   "note": "New Year offers, worked out in bag.js (browser) and api/checkout.js (server) from these numbers. Both count only the items whose id starts with range, at full price. min is in cents. earlyBird.until is the last day it runs (Singapore date, YYYY-MM-DD); leave it empty for no end date.",
   "range": "cny-",
@@ -54,6 +54,7 @@
   {
    "id": "xmas-hazelnut-chocolate-log",
    "name": "Christmas Hazelnut Chocolate Log",
+   "soldOut": true,
    "cat": 0,
    "price": 5980,
    "desc": "Made with Callebaut dark chocolate and wrapped in shards of dark chocolate. Serves 6-10.",
@@ -67,6 +68,7 @@
   {
    "id": "xmas-mini-log",
    "name": "Christmas Mini Log",
+   "soldOut": true,
    "cat": 0,
    "price": 2990,
    "desc": "Made with Callebaut dark chocolate, with a hand-piped Santa and Christmas tree. Serves 3-4.",
